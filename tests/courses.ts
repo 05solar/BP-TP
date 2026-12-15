@@ -92,6 +92,13 @@ export async function verifyCourses(base: string, db: Firestore, a: Actor, b: Ac
   await call(t, 'PATCH', c, 409, { ...v(3), status: 'archived' })
   const safe = await get<Session>(a, s)
   assert(safe.canCheckIn && safe.eligible)
+  const check = s + '/location-check'
+  const raw = { latitude:0, longitude:0, accuracy:10, timestamp:Date.now() }
+  assert.equal((await call<{code:string}>(a,'POST',check,200,raw)).code,'OK')
+  await call(a,'POST',check,400,{...raw,distance:0,pass:true})
+  await call(b,'POST',check,403,raw)
+  await call(t,'POST',check,403,raw)
+  assert.equal((await db.collection('courses'+s+'/attendance').get()).size,0)
   assert(!('latitude' in safe || 'longitude' in safe || 'rosterCount' in safe))
   await call(b, 'POST', joins, 201)
   await approve(b)

@@ -9,6 +9,8 @@ import {
   readSessions, requestSeat, teacherOnly, type Body,
 } from './courses.ts'
 import { changeSession, newSession } from './sessions.ts'
+import { evaluateLocation } from './location.ts'
+import { only, sessionFrom } from './courses.ts'
 
 async function readBody(req: IncomingMessage): Promise<Body> {
   if (!req.headers['transfer-encoding'] && !Number(req.headers['content-length'])) return {}
@@ -84,6 +86,22 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     throw missing()
   }
 
+  if (kind === 'sessions' && target && action === 'location-check' && method === 'POST') {
+    if (account.role !== 'student') throw forbidden()
+    const body = await readBody(req)
+    const received = Date.now()
+    only(body, ['latitude', 'longitude', 'accuracy', 'timestamp'])
+    return services.db.runTransaction(async tx => {
+      const session = ref.collection('sessions').doc(target)
+      const [course, member, row, snapshot] = await tx.getAll(ref, ref.collection('members').doc(account.uid),
+        session.collection('roster').doc(account.uid), session)
+      if (course.get('status') !== 'active' || member.get('status') !== 'active' ||
+          member.get('studentUid') !== account.uid || row.get('studentUid') !== account.uid ||
+          !row.get('periodId') || member.get('periodId') !== row.get('periodId') ||
+          !row.get('openJobId') || snapshot.get('openJobId') !== row.get('openJobId')) throw forbidden()
+      return { data: evaluateLocation(sessionFrom(snapshot), body, received) }
+    })
+  }
   const apply = kind === 'join-requests' && method === 'POST' && !target
   const withdraw = kind === 'join-requests' && method === 'DELETE' && target === 'me' && !action
   if (!apply && !withdraw) teacherOnly(account)
