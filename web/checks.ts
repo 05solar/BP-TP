@@ -13,17 +13,17 @@ export async function camera() {
 }
 
 export function locationCheck() {
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<GeolocationPosition>((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('이 브라우저는 위치 확인을 지원하지 않아요.'))
     navigator.geolocation.getCurrentPosition(
-      () => resolve(),
+      resolve,
       error => {
         const message = error.code === 1 ? '사이트 설정에서 위치를 허용한 뒤 다시 확인해 주세요.'
           : error.code === 3 ? '요청 시간이 초과됐어요. 다시 확인해 주세요.'
           : '기기의 위치 서비스를 켜고 다시 확인해 주세요.'
         reject(new Error(message))
       },
-      { timeout: 10000, maximumAge: 0 },
+      { timeout: 10000, maximumAge: 0, enableHighAccuracy: true },
     )
   })
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { verifyCourseUI } from './course-browser.ts'
 
 type Credentials = { email: string; password: string }
 
@@ -102,6 +103,7 @@ export async function verifyBrowser(base: string, student: Credentials, teacher:
     await at('/login')
     assert.deepEqual(errors, [])
     console.log('Browser OK: student/teacher URLs, course scope, Firestore reads and reauthentication UI')
+    await verifyCourseUI(browser, origin, fresh, teacher)
   } finally {
     await browser.close()
     await web.close()

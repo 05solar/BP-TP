@@ -105,6 +105,8 @@ export async function verifyCourses(base: string, db: Firestore, a: Actor, b: Ac
   assert.equal((await get<Session>(a, s)).eligible, false)
   const record = db.doc('courses' + s + '/attendance/' + a.uid)
   await record.set({ studentUid: a.uid, status: 'present' })
+  // 명단에 없는 학생의 잘못된 기록이 집계에 영향을 주지 않는지 확인한다.
+  await db.doc('courses' + s + '/attendance/' + b.uid).set({ studentUid: b.uid, status: 'present' })
   assert.equal((await get<Course>(t,c)).summary?.present, 1)
   await call(t, 'POST', s + '/cancel', 400, v(3))
   await call(t, 'POST', s + '/cancel', 200, { ...v(3), reason: '일정 변경' })

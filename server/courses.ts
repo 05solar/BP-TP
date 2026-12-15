@@ -39,17 +39,21 @@ function courseFrom(d: DocumentSnapshot): Course {
 async function withSummary(course: DocumentSnapshot): Promise<Course> {
   const [members, sessions] = await Promise.all([
     course.ref.collection('members').where('status', '==', 'active').select().get(),
-    course.ref.collection('sessions').select('status').get(),
+    course.ref.collection('sessions').select('status', 'openJobId').get(),
   ])
   const summary = { members: members.size, sessions: sessions.size, records: 0,
     present: 0, late: 0, absent: 0, excused: 0 }
   const recorded = sessions.docs.filter(s => ['open', 'closed'].includes(s.get('status')))
   await Promise.all(recorded.map(async s => {
-    const docs = await s.ref.collection('attendance').select('status').get()
+    const job = s.get('openJobId')
+    const roster = job ? await s.ref.collection('roster').where('openJobId', '==', job).select().get() : null
+    const eligible = roster && new Set(roster.docs.map(row => row.id))
+    const docs = await s.ref.collection('attendance').select('status', 'studentUid').get()
     for (const d of docs.docs) {
-      const state = d.get('status')
+      if ((eligible && !eligible.has(d.id)) || d.get('studentUid') !== d.id) continue
+      const state: unknown = d.get('status')
       if (state === 'present' || state === 'late' || state === 'absent' || state === 'excused') {
-        summary[state as 'present' | 'late' | 'absent' | 'excused']++
+        summary[state]++
         summary.records++
       }
     }
@@ -72,12 +76,12 @@ export async function coursesFor({ db }: Services, account: Account) {
   return { ...list(active.map(courseFrom)), pending }
 }
 
-export async function courseFor(ref: DocumentReference, account: Account) {
+export async function courseFor(ref: DocumentReference, account: Account, summary = true) {
   const course = await ref.get()
   if (!course.exists) throw forbidden()
   if (account.role === 'teacher') {
     assertOwner(course, account)
-    return withSummary(course)
+    return summary ? withSummary(course) : courseFrom(course)
   }
   const member = await ref.collection('members').doc(account.uid).get()
   if (!member.exists || member.get('status') !== 'active' ||
@@ -215,7 +219,8 @@ export async function readSessions(ref: DocumentReference, account: Account, sid
     if (teacher) return full
     const { latitude, longitude, rosterCount, ...safe } = full
     const snapshot = await s.ref.collection('roster').doc(account.uid).get()
-    const eligible = !!(snapshot.exists && member?.get('status') === 'active' &&
+    const eligible = !!(snapshot.exists && s.get('openJobId') && s.get('openJobId') === snapshot.get('openJobId') &&
+      snapshot.get('studentUid') === account.uid && member?.get('status') === 'active' &&
       member.get('periodId') && snapshot.get('periodId') === member.get('periodId'))
     return { ...safe, eligible, canCheckIn: eligible && inWindow(full, Date.now()) }
   }))

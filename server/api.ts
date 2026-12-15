@@ -64,7 +64,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
   if (method === 'GET') {
     if (!kind) return { data: await courseFor(ref, account) }
     if (kind === 'sessions' && !action) {
-      await courseFor(ref, account)
+      await courseFor(ref, account, false)
       return { data: await readSessions(ref, account, target) }
     }
     assertOwner(await ref.get(), account)
@@ -73,8 +73,10 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     }
     if (kind === 'sessions' && action === 'roster') {
       const session = ref.collection('sessions').doc(target)
-      if (!(await session.get()).exists) throw missing()
-      const docs = await session.collection('roster').get()
+      const snapshot = await session.get()
+      if (!snapshot.exists) throw missing()
+      if (!snapshot.get('openJobId')) return { data: list([]) }
+      const docs = await session.collection('roster').where('openJobId', '==', snapshot.get('openJobId')).get()
       return { data: list(docs.docs.map(d => ({
         studentUid: d.id, studentNo: d.get('studentNo'), displayName: d.get('displayName'),
       }))) }

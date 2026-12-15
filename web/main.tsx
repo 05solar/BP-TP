@@ -12,6 +12,7 @@ import { Dashboard } from './Dashboard'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './style.css'
 import './account.css'
+import './courses.css'
 
 const path = location.pathname.replace(/\/+$/, '') || '/'
 const signup = path === '/signup'

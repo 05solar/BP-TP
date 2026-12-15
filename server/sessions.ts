@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore'
-import { settingKeys, settingsError, transition, validText, type Settings, type Session } from '../shared/courses.ts'
+import { settingKeys, settingsError, transition, validText, type Action, type Settings, type Session } from '../shared/courses.ts'
 import { ApiFailure, invalid } from './accounts.ts'
 import { activeOnly, compareVersion, conflict, now, only, sessionFrom, type Body } from './courses.ts'
 
@@ -38,7 +38,7 @@ export async function newSession(tx: Transaction, course: DocumentSnapshot, body
 export async function changeSession(tx: Transaction, course: DocumentSnapshot, sid: string,
   action: string, body: Body, uid: string, key?: string) {
   activeOnly(course)
-  if (!['open', 'close', 'cancel', 'delete', 'edit'].includes(action)) throw invalid()
+  if (!isAction(action)) throw invalid()
   const ref = course.ref.collection('sessions').doc(sid)
   const doc = await tx.get(ref)
   if (!doc.exists) throw new ApiFailure(404, 'NOT_FOUND', '회차가 없습니다.')
@@ -52,6 +52,7 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
     if (!key || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw invalid()
     const existing = await tx.get(receipt)
     if (existing.exists) {
+      if (existing.get('expiresAt').toMillis() <= Date.now()) throw conflict('이전 요청이 만료됐습니다. 새로고침해 주세요.')
       if (existing.get('payloadHash') !== fingerprint) throw new ApiFailure(409, 'KEY_REUSED', '다른 요청에 사용한 키입니다.')
       return existing.get('result')
     }
@@ -59,7 +60,7 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
   const version = compareVersion(doc, body.expectedVersion)
   const members = action === 'open'
     ? (await tx.get(course.ref.collection('members').where('status', '==', 'active'))).docs : []
-  const step = transition(previous, action as import('../shared/courses.ts').Action, Date.now(), members.length)
+  const step = transition(previous, action, Date.now(), members.length)
   if (step.error) throw conflict(step.error)
   if (action === 'delete' || action === 'edit' || action === 'open') {
     for (const collection of ['attendance', 'roster']) {
@@ -109,4 +110,8 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
   tx.create(receipt, { ...event, result, payloadHash: fingerprint, committedAt: now(),
     expiresAt: Timestamp.fromMillis(Date.now() + 86400000) })
   return result
+}
+
+function isAction(value: string): value is Action {
+  return ['edit', 'delete', 'open', 'close', 'cancel'].includes(value)
 }

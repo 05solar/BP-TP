@@ -33,17 +33,20 @@ export class RequestError extends Error {
   }
 }
 
-export async function api<T>(path: string, user?: User, body?: object): Promise<T> {
+export async function api<T>(path: string, user?: User, body?: object,
+    method = body ? 'PUT' : 'GET', extraHeaders: Record<string, string> = {}): Promise<T> {
   const res = await fetch('/api' + path, {
-    method: body ? 'PUT' : 'GET',
+    method,
     headers: {
       ...(user && { Authorization: 'Bearer ' + await user.getIdToken() }),
       ...(body && { 'Content-Type': 'application/json' }),
+      ...extraHeaders,
     },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(15000),
     cache: 'no-store',
   })
+  if (res.status === 204) return undefined as T
   const result = await res.json()
   if (!res.ok && result.error?.code) throw new RequestError(result.error)
   if (!res.ok || !('data' in result)) throw new Error()

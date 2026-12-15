@@ -1,0 +1,79 @@
+.courses { width: min(900px, 100% - 40px) }
+.courses code { font-size: .9em; color: #354669; overflow-wrap: anywhere; user-select: all }
+.courses .intro { margin-bottom: 24px }
+.courses .panel { padding: 22px 30px 12px }
+.line, .actions, .tabs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.line { justify-content: space-between }
+.courses button:not(.refresh), .course-dialog button { min-height: 40px; padding: 9px 16px; font-size: 15px; border-radius: 10px }
+.courses .secondary, .course-dialog .secondary { background: #eff4fc; color: #314873 }
+.courses .refresh { padding: 10px; color: #52647f }
+.courses .toolbar { padding-bottom: 16px; border-bottom: 1px solid #e1e8f2 }
+.course-tools { margin: 0 8px 24px }
+.archive-note { margin: 8px 8px 20px; color: var(--muted) }
+.courses .stats {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 4px; margin: 0 0 18px;
+  background: #eaf1ff; border-radius: 20px; padding: 21px 8px;
+}
+.stats div { color: #455c80; font-size: 14px; text-align: center }
+.stats strong { display: block; font-size: 22px; color: #153e8b; margin-top: 6px }
+.courses .tabs { gap: 2px }
+.tabs button { color: var(--muted); background: white }
+.tabs button[aria-pressed=true] { color: #174cc9; background: #ecf2ff }
+.tabs b { background: #245ff0; color: white; border-radius: 16px; padding: 1px 6px; font-size: 12px }
+.course-row > div, .item > div:first-child { flex: 1; min-width: 160px; overflow-wrap: anywhere }
+.courses small, .people p, .course-dialog p {
+  display: block; color: var(--muted); font-size: 14px; line-height: 1.55; margin-top: 6px; overflow-wrap: anywhere
+}
+.courses h3, .item strong { overflow-wrap: anywhere }
+.courses .badge { padding: 6px 10px; color: #4d607b; background: #edf1f6; font-size: 14px; font-weight: 650; border-radius: 8px }
+.courses .badge.open, .courses .badge.active { color: #006d54; background: #dbf8ec }
+.courses .badge.cancelled { color: #a12d28; background: #ffebe9 }
+.people { padding: 20px 0 }
+.people h3 { margin: 24px 0 12px }
+.item { padding: 15px 0 }
+.item + .item, .session-row + .session-row { border-top: 1px solid #e4ebf5 }
+.add-session { margin: 18px 0 0 }
+.session-row { padding: 22px 0 }
+.session-row .actions { margin: 18px 0 8px }
+.roster { margin-top: 12px; font-size: 14px; color: var(--blue) }
+.roster summary { cursor: pointer; font-weight: 600 }
+.session-row .course-row { padding: 12px 0 0 }
+.session-row .course-row strong { font-size: 15px }
+.course-dialog {
+  border: 0; width: min(530px, 100% - 28px); max-height: 92dvh; border-radius: 22px; padding: 27px;
+  color: inherit; box-shadow: 0 20px 80px #0c23442e; overflow-y: auto
+}
+.course-dialog::backdrop { background: #11213c70 }
+.course-dialog label { display: block; font-size: 15px; font-weight: 620; margin-top: 18px }
+.course-dialog input, .people input {
+  width: 100%; min-width: 0; border: 1px solid #c5d0e2; color: #18284b; font: inherit;
+  font-weight: 460; background: white; border-radius: 10px; padding: 11px; margin-top: 7px;
+}
+.course-dialog input:focus, .people input:focus { outline: 2px solid var(--blue) }
+.course-dialog .actions { justify-content: flex-end; margin-top: 25px }
+.course-dialog .plain { padding: 5px; color: var(--muted); background: white }
+.course-dialog .danger { background: var(--error) }
+.course-dialog .form-error { color: var(--error); margin-top: 12px }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px }
+.pair label { min-width: 0 }
+.course-dialog .locate { background: #edfaf6; color: #00674d; margin-top: 18px; width: 100% }
+.session-inputs fieldset { padding: 0; margin: 24px 0 0; border: none; min-width: 0 }
+.session-inputs legend { font-weight: 650 }
+.session-inputs fieldset label { display: grid; grid-template-columns: 92px 1fr; align-items: center; margin-top: 8px }
+.session-inputs fieldset input { margin: 0 }
+@media(max-width: 660px) {
+  .courses { width: calc(100% - 28px) }
+  .courses .panel { padding: 16px 16px 8px }
+  .courses .stats { grid-template-columns: repeat(3, 1fr) }
+  .courses button:not(.refresh) { padding: 8px 10px; font-size: 14px }
+  .courses .course-row { flex-wrap: wrap }
+  .courses .course-row > svg { display: none }
+  .courses .course-row > div { min-width: 125px }
+  .course-dialog { padding: 18px }
+  .course-dialog input { font-size: 16px }
+  .session-inputs fieldset label { display: block }
+  .session-inputs fieldset input { margin-top: 6px }
+  .pair { gap: 0 10px }
+  .pair label { font-size: 14px }
+  .item > div:first-child { min-width: 100% }
+}
