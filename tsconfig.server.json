@@ -13,5 +13,6 @@
     "skipLibCheck": true,
     "noEmitOnError": true
   },
-  "include": ["server", "shared", "scripts", "tests", "vite.config.ts"]
+  "include": ["server", "shared", "scripts", "tests", "vite.config.ts"],
+  "exclude": ["tests/browser.ts"]
 }

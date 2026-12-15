@@ -1,0 +1,80 @@
+:root {
+  font-family: "Pretendard Variable", "Malgun Gothic", sans-serif;
+  color: #17263f;
+  background: #f5f8fd;
+  --blue: #245ff0;
+  --green: #05795c;
+  --muted: #596a82;
+  --error: #b53a2f;
+  word-break: keep-all;
+  letter-spacing: -.02em;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+header { background: white; border-bottom: 1px solid #e5eaf2 }
+.bar, .brand, .server, .intro, .row, .progress, .privacy, button, .copy p { display: flex; align-items: center }
+.bar, .intro, .progress { justify-content: space-between }
+.bar { height: 74px; max-width: 1120px; margin: auto; padding: 0 36px }
+.brand { gap: 10px; font-weight: 830; font-size: 23px; letter-spacing: -.055em }
+.brand span, .icon { display: grid; place-items: center }
+.brand span { width: 33px; height: 33px; color: white; border-radius: 11px; background: var(--blue) }
+.server { font-size: 14px; gap: 9px; font-weight: 550; color: var(--muted) }
+.server::before { content: ""; width: 8px; height: 8px; border-radius: 100%; background: #8b98aa }
+.server[data-state="연결됨"]::before { background: #14b886; box-shadow: 0 0 0 4px #e5f8f3 }
+.server[data-state="연결 실패"]::before { background: #ef7549 }
+.server button { color: var(--blue); padding: 7px; background: #edf4ff }
+main { width: min(796px, 100% - 48px); margin: clamp(24px, 6vh, 72px) auto 48px }
+.intro { margin: 0 8px 22px }
+h1 { font-size: clamp(32px, 4vw, 42px); font-weight: 770; letter-spacing: -.05em; line-height: 1.22 }
+.intro p { margin-top: 16px; color: var(--muted); font-size: 18px; line-height: 1.6 }
+.intro img { width: 34%; height: auto }
+.panel { background: white; border-radius: 24px; border: 1px solid #e3eaf5; padding: 32px 38px 8px; box-shadow: 0 10px 35px #1b43880a, 0 2px 5px #1b438804 }
+h2 { font-size: 22px; letter-spacing: -.04em }
+.progress div { color: var(--muted); font-size: 15px; font-weight: 550; word-spacing: 2px }
+.progress strong { color: var(--blue) }
+progress { display: block; appearance: none; width: 100%; height: 6px; margin: 18px 0 5px; border: 0; border-radius: 8px; overflow: hidden; background: #eaf0f8 }
+progress::-webkit-progress-bar { background: #eaf0f8 }
+progress::-webkit-progress-value { background: var(--blue); transition: width .3s }
+progress::-moz-progress-bar { background: var(--blue) }
+.row { gap: 20px; padding: 32px 0 }
+.row + .row { border-top: 1px solid #e9eef6 }
+.icon { color: var(--blue); background: #ebf2ff; border-radius: 18px; width: 60px; height: 60px; flex-shrink: 0 }
+.row:last-child .icon { color: #008b72; background: #e3f8f2 }
+h3 { font-size: 19px; font-weight: 690 }
+.copy { flex: 1 }
+.copy p { gap: 5px; color: var(--muted); margin-top: 6px; line-height: 1.5 }
+svg { flex-shrink: 0 }
+[data-state="ok"] p { color: var(--green) }
+[data-state="error"] p, .warning { color: var(--error) }
+.warning { margin-bottom: 16px }
+button { font: inherit; letter-spacing: inherit; font-weight: 630; justify-content: center; gap: 6px; cursor: pointer; border: 0; border-radius: 12px; background: var(--blue); color: white }
+.row button { width: 126px; min-height: 48px }
+.row[data-state="ok"] button { background: #ecf3ff; color: #2554c3 }
+button:hover:enabled { filter: brightness(.94) }
+button:disabled { cursor: default; opacity: .65 }
+button:focus-visible { outline: 3px solid #0b328b; outline-offset: 4px }
+.spin { animation: spin .8s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+.privacy { gap: 7px; color: var(--muted); font-size: 15px; line-height: 1.55; justify-content: center; margin: 25px 6px 0 }
+@media (max-width: 660px) {
+  .bar { height: 62px; padding: 0 21px }
+  .brand { font-size: 20px; gap: 7px }
+  .brand span { width: 29px; height: 29px; border-radius: 9px }
+  .server { font-size: 13px }
+  main { width: calc(100% - 32px); margin-top: 32px }
+  .intro { margin: 0 3px 24px; position: relative }
+  .intro img { position: absolute; width: 92px; top: -16px; right: -5px }
+  h1 { font-size: clamp(24px, 7vw, 30px) }
+  .intro p { margin-top: 16px; font-size: 15px }
+  .panel { padding: 23px 21px 0; border-radius: 20px }
+  h2 { font-size: 19px }
+  .progress div, .privacy { font-size: 14px }
+  .row { gap: 15px 12px; padding: 21px 0; flex-wrap: wrap }
+  .icon { width: 44px; height: 44px; border-radius: 13px }
+  .icon svg { width: 23px }
+  h3 { font-size: 17px }
+  .copy p { margin-top: 3px; font-size: 14px }
+  .row button { width: 100%; min-height: 44px; font-size: 15px }
+  .privacy { align-items: flex-start; margin: 19px 6px }
+}
+@media (max-width: 330px) { .intro img { display: none } }
