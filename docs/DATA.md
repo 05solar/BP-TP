@@ -33,7 +33,7 @@ auditLogs/{eventId}
 | `users/{uid}` | studentNo?, displayName, createdAt, updatedAt, version | 학생 학번은 최초 등록 후 본인 수정 금지. 교수는 학번 생략 가능. 인증 이메일·역할은 중복 저장하지 않음 |
 | `teacherAccess/{uid}` | active, updatedAt | 관리 전용 회수 확인값. claim 없이 활성 문서만으로 권한 없음 |
 | `C` | teacherUid, title, status, createdAt, updatedAt, version, rosterVersion, archivedAt? | 생성 시 소유자 고정. draft → active → archived. 수강 자격 변경마다 rosterVersion 증가 |
-| `C/joinRequests/{u}` | studentUid, studentNo, displayName, requestedAt, expiresAt | 신청자 본인 프로필에서 복사, 7일 대기 후 만료. 등록·취소·거절 시 삭제 |
+| `C/joinRequests/{u}` | studentUid, studentNo, displayName, courseTitle, requestedAt, expiresAt | 신청자 본인 프로필과 신청 당시 수업명 복사. 7일 후 만료. 등록·취소·거절·보관 시 삭제 |
 | `C/members/{u}` | studentUid, studentNo, displayName, status, joinedAt, periodId, deactivatedAt?, version | 교수만 API로 active/inactive 전환. 프로필은 등록 당시 표시용 사본 |
 | `C/members/{u}/periods/{p}` | startedAt, endedAt? | 활성화마다 새 기간. 비활성 시 해당 기간을 닫아 재가입과 구분 |
 | `S` | number, placeName, latitude, longitude, radiusM, maxAccuracyM, startsAt, lateAt, endsAt, status, version, createdAt, updatedAt, openedAt?, closedAt?, cancelledAt?, rosterVersion?, openJobId?, rosterCount?, finalizeState | draft/open/closed/cancelled. 설정·상태 변경 시 version 증가. 결석 처리 진행은 none/running/done |

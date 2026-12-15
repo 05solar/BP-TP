@@ -1,5 +1,9 @@
 # 자료 활용과 작성 범위
 
+## 04단계
+
+OpenAI Codex가 기존 인증 API와 대시보드를 확장해 수업·수강 신청·명단·회차 관리, 상태별 규칙, 충돌 안내, 통계 및 테스트를 작성했다. 새 패키지는 추가하지 않았다. [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions)과 [하위 컬렉션 삭제 동작](https://firebase.google.com/docs/firestore/manage-data/delete-data)을 확인해 읽기 후 쓰기 순서와 의존 자료 확인을 반영했다. [위치 요청 API](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition)를 교수 장소 지정에도 사용했다. V16~V19에 에뮬레이터·Chrome 결과를 구분해 기록했다.
+
 ## 03단계
 
 OpenAI Codex가 기존 점검 화면을 보존하면서 로그인·프로필·대시보드, 공통 오류 안내, 서버 인가, 교수 관리 CLI, Rules·색인과 에뮬레이터·브라우저 검사를 작성했다. 임시 계정 비밀번호는 실행 중 생성해 메모리에서 사용했다. [V11~V15](VERIFICATION.md)에 결과를 기록했다.
