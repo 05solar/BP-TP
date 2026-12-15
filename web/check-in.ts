@@ -3,10 +3,10 @@ import { api, RequestError } from './firebase'
 import { locationCheck } from './checks'
 
 export type Challenge = {challengeId:string;nonce:string;expiresAt:string}
-export const keyName = (path:string,user:User) => 'check-in:' + user.uid + ':' + path
+const keyName = (path:string,user:User) => 'check-in:' + user.uid + ':' + path
 const labels:Record<string,string> = {present:'출석',late:'지각',absent:'결석',excused:'공결'}
 
-export async function submitAttendance(path:string,user:User,challenge:Challenge,photo:string) {
+async function submitAttendance(path:string,user:User,challenge:Challenge,photo:string) {
   const pos = await locationCheck()
   const {latitude,longitude,accuracy} = pos.coords
   const form = new FormData()
@@ -23,7 +23,7 @@ export async function submitAttendance(path:string,user:User,challenge:Challenge
   return labels[body.data.status] + ' 확정'
 }
 
-export async function checkResult(path:string,user:User) {
+async function checkResult(path:string,user:User) {
   const key = sessionStorage.getItem(keyName(path,user))
   let attempt: {message:string} | undefined
   if (key) {
@@ -33,4 +33,10 @@ export async function checkResult(path:string,user:User) {
   const record = await api<{status:string;cancelled:boolean} | null>(path + '/attendance/me',user)
   if (record) return (record.cancelled ? '취소된 회차 · ' : '') + labels[record.status] + ' 확정'
   return attempt?.message ?? (key ? '아직 확정된 결과가 없습니다. 잠시 후 다시 조회하세요.' : '아직 제출된 출석 기록이 없습니다.')
+}
+
+export const attendanceFacade = {
+  begin(path:string,user:User) { return api<Challenge>(path+'/challenges',user,{},'POST') },
+  submit:submitAttendance,
+  result:checkResult,
 }

@@ -2,17 +2,18 @@ import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { Timestamp, type DocumentReference, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import { ApiFailure, forbidden, invalid } from './accounts.ts'
-import { only, now, sessionFrom } from './courses.ts'
-import { evaluateLocation } from './location.ts'
-import { cosine } from './face.ts'
+import { only, now } from './courses.ts'
+import type { Account } from '../shared/account.ts'
+import { AttendanceWorkflow } from './attendance-workflow.ts'
+import { checkEligibility, reject, type Outcome } from './check-in-rules.ts'
+import { autoAttendancePolicy, decideAttendance } from './attendance-policy.ts'
+import { faceVerifier } from './face-verifier.ts'
 import { faceRefs } from './face-store.ts'
-import { extractPhoto, modelVersion, preprocessingVersion, readMultipart, threshold, withFaceSlot } from './face-input.ts'
+import { readMultipart, withFaceSlot } from './face-input.ts'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const day = 86400000
 const hash = (s:string) => createHash('sha256').update(s).digest('hex')
-type Outcome = { resultCode:string; http:number; message:string; status?:string; attendanceVersion?:number }
-const reject = (resultCode:string,http:number,message:string):Outcome => ({resultCode,http,message})
 function unwrap(result:Outcome, requestId:string) {
   if (result.http >= 400) throw new ApiFailure(result.http,result.resultCode,result.message,requestId)
   return { ...result,requestId }
@@ -28,30 +29,12 @@ async function context(tx:Transaction,s:DocumentReference,uid:string) {
     s.collection('roster').doc(uid),faceRefs(c,uid).profile,s.collection('attendance').doc(uid))
   return { course,session,member,row,profile,record }
 }
-type Context = Awaited<ReturnType<typeof context>>
-function eligible(x:Context,uid:string,t:number) {
-  const {course,member,row,session,record,profile} = x
-  if (course.get('status') !== 'active' || member.get('status') !== 'active' || member.get('studentUid') !== uid ||
-      row.get('studentUid') !== uid || !row.get('periodId') || row.get('periodId') !== member.get('periodId') ||
-      !row.get('openJobId') || row.get('openJobId') !== session.get('openJobId')) {
-    return reject('NOT_ENROLLED',403,'이 회차 개설 당시의 수강 자격을 확인하세요.')
-  }
-  if (record.exists) return reject('DUPLICATE',409,'이미 확정된 출석 기록이 있습니다. 결과를 확인하세요.')
-  if (session.get('status') !== 'open') return reject('SESSION_NOT_OPEN',409,'진행 중인 회차에서만 인증할 수 있습니다.')
-  if (t < session.get('startsAt').toMillis()) return reject('NOT_STARTED',409,'아직 인증 시작 전입니다.')
-  if (t >= session.get('endsAt').toMillis()) return reject('WINDOW_ENDED',409,'인증 시간이 종료됐습니다.')
-  if (!profile.exists || profile.get('courseId') !== course.id || profile.get('studentUid') !== uid ||
-      profile.get('periodId') !== member.get('periodId') || profile.get('expiresAt').toMillis() <= Math.max(t,Date.now()) ||
-      profile.get('modelVersion') !== modelVersion || profile.get('preprocessingVersion') !== preprocessingVersion ||
-      profile.get('dimension') !== 128) return reject('FACE_UNAPPROVED',422,'담당 교수의 기준 얼굴 승인이 필요합니다.')
-}
-
 export async function issueChallenge(s:DocumentReference,uid:string) {
   const id = randomUUID(), nonce = randomBytes(32).toString('base64url')
   return s.firestore.runTransaction(async tx => {
     const x = await context(tx,s,uid)
     const t = Date.now()
-    const failure = eligible(x,uid,t)
+    const failure = checkEligibility({...x,uid,t})
     if (failure) throw new ApiFailure(failure.http,failure.resultCode,failure.message)
     const window = x.row.get('challengeWindow') ?? 0
     const count = t-window < 60000 ? x.row.get('challengeCount') ?? 0 : 0
@@ -101,20 +84,29 @@ function serverKey(db:Firestore) {
   }
   return key
 }
-const locationMessages:Record<string,string> = {
-  OUT_OF_RANGE:'지정 장소에서 다시 측정하세요.', LOCATION_STALE:'위치를 다시 측정하세요.',
-  LOCATION_INACCURATE:'위치 정확도가 부족합니다. 다시 측정하세요.', INVALID_LOCATION:'위치 측정값을 확인하세요.',
-}
-
-export async function checkIn(req:IncomingMessage,s:DocumentReference,uid:string) {
+async function checkInInput(req:IncomingMessage,s:DocumentReference,uid:string) {
   const id = requestId(s,uid,req.headers['idempotency-key'])
-  const input = await submission(req)
+  const submitted = await submission(req)
   const db = s.firestore
-  const attempt = db.collection('attendanceAttempts').doc(id)
-  const challenge = db.collection('attendanceChallenges').doc(input.id)
-  const payloadMac = createHmac('sha256',await serverKey(db)).update(input.digest).digest('hex')
-  const t = input.received
-  async function inspect(tx:Transaction, inference?:Outcome) {
+  return {...submitted, requestId:id, attempt:db.collection('attendanceAttempts').doc(id),
+    challenge:db.collection('attendanceChallenges').doc(submitted.id),
+    payloadMac:createHmac('sha256',await serverKey(db)).update(submitted.digest).digest('hex')}
+}
+type CheckInInput = Awaited<ReturnType<typeof checkInInput>>
+type Preflight = {result:Outcome;embedding?:never} | {embedding:number[];result?:never}
+type Evidence = {inference:Outcome} | {replay:true}
+
+export class AutoCheckInWorkflow extends AttendanceWorkflow<CheckInInput,Evidence,{result:Outcome},ReturnType<typeof unwrap>> {
+  private readonly req:IncomingMessage
+  constructor(req:IncomingMessage,session:DocumentReference,account:Account) {
+    super(account,session,'student')
+    this.req=req
+  }
+  protected input() { return checkInInput(this.req,this.session,this.account.uid) }
+
+  private async inspect(tx:Transaction,input:CheckInInput,evidence?:Evidence):Promise<Preflight> {
+    const {attempt,challenge,payloadMac,received:t,requestId:id} = input
+    const uid=this.account.uid, s=this.session
     const [prior,ch] = await tx.getAll(attempt,challenge)
     if (prior.exists) {
       if (prior.get('expiresAt').toMillis() <= Date.now() || prior.get('payloadMac') !== payloadMac) {
@@ -125,41 +117,40 @@ export async function checkIn(req:IncomingMessage,s:DocumentReference,uid:string
     if (ch.get('studentUid') !== uid || ch.get('sessionPath') !== s.path || ch.get('nonceHash') !== hash(input.nonce)) throw forbidden()
     if (ch.get('consumedAt')) throw new ApiFailure(409,'CHALLENGE_USED','이미 처리된 인증 요청입니다.')
     const x = await context(tx,s,uid)
-    let result = eligible(x,uid,t)
-    if (!result && (t < ch.get('issuedAt').toMillis() || t >= ch.get('expiresAt').toMillis())) {
-      result = reject('CHALLENGE_EXPIRED',410,'인증 요청이 만료됐습니다. 새로 촬영하세요.')
-    }
-    if (!result && (ch.get('sessionVersion') !== x.session.get('version') || ch.get('periodId') !== x.row.get('periodId') ||
-        ch.get('profileId') !== x.profile.get('profileId'))) result = reject('VERSION_CONFLICT',409,'인증 기준이 변경됐습니다. 다시 촬영하세요.')
-    if (!result) {
-      const location = evaluateLocation(sessionFrom(x.session),input.location,t)
-      if (location.code !== 'OK') result = reject(location.code,422,locationMessages[location.code] ?? '위치와 시간을 확인하세요.')
-      else if (!inference) return {embedding:x.profile.get('embedding') as number[]}
-      else if (inference.http !== 201) result = inference
-      else {
-        result = {...inference,status:location.timeStatus,attendanceVersion:1}
-        tx.create(x.record.ref,{ studentUid:uid,status:location.timeStatus,source:'auto',version:1,
-          decidedAt:Timestamp.fromMillis(t),committedAt:now(),verification:{face:true,location:true,time:true} })
-      }
+    let result = checkEligibility({...x,uid,t,challenge:ch,location:input.location})
+    if (!evidence) return result ? {result} : {embedding:x.profile.get('embedding')}
+    if ('replay' in evidence) throw new ApiFailure(409,'KEY_REUSED','이전 요청 결과를 확인할 수 없습니다.')
+    result ??= evidence.inference
+    if (result.http === 201) {
+      const status = decideAttendance(autoAttendancePolicy,{received:t,lateAt:x.session.get('lateAt').toMillis()})
+      result = {...result,status,attendanceVersion:1}
+      tx.create(x.record.ref,{studentUid:uid,status,source:'auto',version:1,decidedAt:Timestamp.fromMillis(t),
+        committedAt:now(),verification:{face:true,location:true,time:true}})
     }
     tx.update(challenge,{consumedAt:now(),requestId:id})
-    tx.create(attempt,{studentUid:uid,sessionPath:s.path,challengeId:input.id,payloadMac,
-      receivedAt:Timestamp.fromMillis(t),committedAt:now(),expiresAt:Timestamp.fromMillis(Date.now()+day),result})
+    tx.create(attempt,{studentUid:uid,sessionPath:s.path,challengeId:input.id,payloadMac,receivedAt:Timestamp.fromMillis(t),
+      committedAt:now(),expiresAt:Timestamp.fromMillis(Date.now()+day),result})
     return {result}
   }
-  const pre = await db.runTransaction(tx => inspect(tx))
-  if (pre.result) return unwrap(pre.result,id)
-  let inference:Outcome
-  try {
-    const face = await withFaceSlot(uid,() => extractPhoto(input.bytes))
-    inference = cosine(Float32Array.from(pre.embedding!),Float32Array.from(face.embedding)) >= threshold
-      ? {http:201,resultCode:'OK',message:'출석이 확정됐습니다.'} : reject('FACE_MISMATCH',422,'승인 얼굴과 일치하지 않습니다. 다시 촬영하세요.')
-  } catch (e) {
-    if (!(e instanceof ApiFailure) || e.status >= 500 || e.status === 429) throw e
-    inference = reject(e.code,e.status,e.message)
+  protected async evaluate(input:CheckInInput):Promise<Evidence> {
+    const pre = await this.session.firestore.runTransaction(tx => this.inspect(tx,input))
+    if (pre.result) return pre.result.http === 201 ? {replay:true} : {inference:pre.result}
+    try {
+      const face = await withFaceSlot(this.account.uid,() => faceVerifier.describe(input.bytes))
+      const matched = faceVerifier.matches(pre.embedding,face.embedding)
+      return {inference:matched ? {http:201,resultCode:'OK',message:'출석이 확정됐습니다.'}
+        : reject('FACE_MISMATCH',422,'승인 얼굴과 일치하지 않습니다. 다시 촬영하세요.')}
+    } catch (e) {
+      if (!(e instanceof ApiFailure) || e.status >= 500 || e.status === 429) throw e
+      return {inference:reject(e.code,e.status,e.message)}
+    }
   }
-  const final = await db.runTransaction(tx => inspect(tx,inference))
-  return unwrap(final.result!,id)
+  protected async persist(tx:Transaction,input:CheckInInput,evidence:Evidence) {
+    const checked = await this.inspect(tx,input,evidence)
+    if (!checked.result) throw new Error('Missing attendance decision')
+    return {result:checked.result}
+  }
+  protected result(input:CheckInInput,stored:{result:Outcome}) { return unwrap(stored.result,input.requestId) }
 }
 
 export async function myAttempt(s:DocumentReference,uid:string,key:unknown) {

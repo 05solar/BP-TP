@@ -1,4 +1,5 @@
 import type { Session } from '../shared/courses.ts'
+import { autoAttendancePolicy, decideAttendance } from './attendance-policy.ts'
 export const maxAgeMs = 30_000
 const finite = (n: unknown, min: number, max: number): n is number =>
   typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max
@@ -12,7 +13,7 @@ export function distanceM(lat: number, lon: number, targetLat: number, targetLon
   return 12742000 * Math.atan2(Math.sqrt(bounded), Math.sqrt(1-bounded))
 }
 
-export function evaluateLocation(s: Session, input: Record<string,unknown>, received: number) {
+export function validateLocation(s: Session, input: Record<string,unknown>, received: number) {
   const { latitude, longitude, accuracy, timestamp } = input
   if (!finite(latitude,-90,90) || !finite(longitude,-180,180) ||
       !finite(accuracy,0,Number.MAX_VALUE) || !finite(timestamp,0,Number.MAX_SAFE_INTEGER)) return { code: 'INVALID_LOCATION' }
@@ -22,5 +23,10 @@ export function evaluateLocation(s: Session, input: Record<string,unknown>, rece
   if (!(accuracy <= s.maxAccuracyM)) return { code: 'LOCATION_INACCURATE' }
   const distance = distanceM(latitude,longitude,s.latitude!,s.longitude!)
   if (!(distance <= s.radiusM)) return { code: 'OUT_OF_RANGE', distance }
-  return { code: 'OK', distance, timeStatus: received >= late ? 'late' : 'present' }
+  return { code: 'OK', distance }
+}
+
+export function evaluateLocation(s:Session,input:Record<string,unknown>,received:number) {
+  const result = validateLocation(s,input,received)
+  return {...result,timeStatus:result.code === 'OK' ? decideAttendance(autoAttendancePolicy,{received,lateAt:Date.parse(s.lateAt)}) : undefined}
 }

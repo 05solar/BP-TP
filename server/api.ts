@@ -8,9 +8,11 @@ import {
   assertOwner, changeCourse, changeMember, courseFor, coursesFor, createCourse, list, peopleFor,
   readSessions, requestSeat, teacherOnly, type Body,
 } from './courses.ts'
-import { changeSession, newSession } from './sessions.ts'
-import { checkIn, issueChallenge, myAttempt, myAttendance } from './check-in.ts'
-import { corrections, studentHistory } from './corrections.ts'
+import { AttendanceWorkflow } from './attendance-workflow.ts'
+import { invokeCommand } from './command.ts'
+import { changeDraft, sessionCommand, newSession } from './sessions.ts'
+import { AutoCheckInWorkflow, issueChallenge, myAttempt, myAttendance } from './check-in.ts'
+import { ManualCorrectionWorkflow, correctionHistory, studentHistory } from './corrections.ts'
 import { finalizeSession } from './finalize.ts'
 import { faceRoute } from './face-routes.ts'
 import { evaluateLocation } from './location.ts'
@@ -72,8 +74,10 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
   if (correction) {
     if (method !== 'POST' && method !== 'GET') throw missing()
     teacherOnly(account)
-    return { data:await corrections(ref.collection('sessions').doc(target),parts[4],account,
-      method === 'POST' ? await readBody(req) : undefined,req.headers['idempotency-key']) }
+    const session=ref.collection('sessions').doc(target)
+    if (method === 'GET') return {data:await correctionHistory(session,parts[4],account)}
+    return {data:await AttendanceWorkflow.execute(new ManualCorrectionWorkflow(session,parts[4],account,
+      () => readBody(req),req.headers['idempotency-key']))}
   }
   if (kind === 'sessions' && target && ['challenges','check-ins','attempts','attendance'].includes(action)) {
     if (account.role !== 'student') throw forbidden()
@@ -82,7 +86,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
       only(await readBody(req),[])
       return created(await issueChallenge(s,account.uid))
     }
-    if (method === 'POST' && action === 'check-ins') return created(await checkIn(req,s,account.uid))
+    if (method === 'POST' && action === 'check-ins') return created(await AttendanceWorkflow.execute(new AutoCheckInWorkflow(req,s,account)))
     if (method === 'GET' && parts[4] === 'me') {
       return {data:action === 'attempts' ? await myAttempt(s,account.uid,req.headers['idempotency-key']) : await myAttendance(s,account.uid)}
     }
@@ -160,10 +164,10 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     if (kind === 'sessions') {
       if (!target && method === 'POST') return newSession(tx, course, body)
       if (target && !action && (method === 'PATCH' || method === 'DELETE')) {
-        return changeSession(tx, course, target, method === 'PATCH' ? 'edit' : 'delete', body, account.uid)
+        return changeDraft(tx, course, target, method === 'PATCH' ? 'edit' : 'delete', body, account.uid)
       }
-      if (target && method === 'POST' && ['open', 'close', 'cancel'].includes(action)) {
-        return changeSession(tx, course, target, action, body, account.uid, req.headers['idempotency-key'] as string)
+      if (target && method === 'POST' && (action === 'open' || action === 'close' || action === 'cancel')) {
+        return invokeCommand(tx,sessionCommand(course,target,action,body,account.uid,req.headers['idempotency-key'] as string))
       }
     }
     throw missing()

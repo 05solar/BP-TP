@@ -1,6 +1,41 @@
-# 디자인 패턴 적용 계획
+# 디자인 패턴 적용 기록
 
-04단계 기준 **8종 설계, State 1종 실행 경로 확인**. 아래 표는 원래 계획이다. 실제 이름과 근거는 각 구현 기록을 따른다. 경로 ID는 [API 계약](API.md)을 따른다.
+## 09단계 실구현 비교
+
+기준은 8단계 완료 커밋 `71a3878`이다. 서버와 정책 테스트는 `364a8fe`, 프런트엔드는 `ba94177`에 기록했다. 비교에는 실제 저장소의 코드만 사용했다. [서버 변경](https://github.com/05solar/BP-TP/compare/71a3878...364a8fe) · [화면 변경](https://github.com/05solar/BP-TP/compare/364a8fe...ba94177)
+
+| 패턴 | 이전의 문제와 검토한 대안 | 실제 협력 관계·핵심 코드 | 결과·검증 | 이점과 비용·한계 |
+|---|---|---|---|---|
+| Adapter | 06단계 `86aa47f`부터 전처리와 SDK 오류 변환은 있었지만 등록 점검과 제출이 각각 배열을 변환해 코사인을 비교했다. 각 API가 ONNX 형식을 직접 처리하면 임계값 변경 지점이 늘어난다. | A02·F02·얼굴 비교 → [FaceVerifier.describe / matches](../server/face-verifier.ts) → [loadFaceModels, detector.run, recognizer.run](../server/face.ts). 단일 어댑터가 정상 벡터·처리 불가 이유·모델 장애를 구분한다. | `tests/face-input.test.ts`와 `tests/face-workflow.ts`에서 모델 누락·동일인 판정·불일치·철회를 확인했다. | 수치 연산과 모델 계약이 한 곳에 있다. 엔진과 어댑터 경계를 이해해야 하며 실촬영 성능 자체는 달라지지 않는다. |
+| Strategy | 자동 결과는 위치 함수의 삼항식, 수동 입력은 정정 트랜잭션의 검사였다. 두 방식을 하나의 mode 분기로 합치면 좌표 입력에 수동 사유까지 섞인다. | 자동 제출·위치 점검 / 수동 정정 → [decideAttendance(policy,input)](../server/attendance-policy.ts) → autoAttendancePolicy / manualCorrectionPolicy. 서버 수신 시각과 지각 경계 또는 허용 상태와 유효 사유를 받는다. | `tests/attendance-patterns.test.ts`에서 같은 호출자로 지각 시작 전후·공결·빈 사유·501자·미지원 상태를 확인했다. | 정책만 독립 검사할 수 있다. 각 정책의 입력 타입이 다르고 수강·권한 검사는 호출 경로에 남는다. |
+| Chain of Responsibility | 발급과 제출이 eligible을 공유했지만 챌린지·위치 분기는 제출 내부에 따로 있었다. 모든 결과를 수집하면 첫 거절 뒤에도 검사를 수행한다. | 발급·제출 사전 검사·저장 직전 → [checkEligibility](../server/check-in-rules.ts) → membership → available → timeWindow → approvedFace → binding → position. 각 handler는 거절 또는 next()를 반환한다. nonce 귀속과 재전송 영수증은 이 체인에 진입하기 전에 검사한다. | `tests/attendance-patterns.test.ts`가 앞 단계 거절 뒤 스냅샷 접근이 중단되는지 확인한다. `tests/check-in.ts`가 위치·만료·수강 중단과 정상 경로를 검증한다. | 최초 오류 순서를 보존했다. 순서를 바꾸면 반환 오류와 추론 실행 여부가 달라질 수 있다. |
+| State | 회차 관리는 최초 구현 `a61095d`부터 상태별 전이표를 썼다. 그 이전에 같은 기능을 여러 조건문으로 구현한 버전은 없다. | 교수 화면·서버 → [transition → states[session.status].transition](../shared/courses.ts) → 다음 상태 또는 사유. 9단계에서도 같은 전이 객체를 사용한다. | `tests/session.test.ts`, `tests/courses.ts`에서 초안·개설·종료·취소 경계 및 초안 삭제를 확인했다. | 화면과 서버가 규칙을 공유한다. 실제 권한·시간·명단은 서버에서 다시 확인해야 한다. |
+| Command | `71a3878`에서 회차 변경과 정정은 각자 재전송 분기를 처리했다. 단순 함수 호출만으로는 요청 재실행 시 쓰기 생략 규약이 드러나지 않았다. | HTTP 개설·종료·취소 / 예약 종료 → [sessionCommand](../server/sessions.ts), 수동 정정 → [정정 명령](../server/corrections.ts) → [invokeCommand(tx, command)](../server/command.ts) → replay 또는 apply. | `tests/courses.ts`, `tests/check-in.ts`에서 같은 키 결과 재사용·키 충돌·정정 이벤트 개수와 종료 재시작을 확인했다. | 이미 열린 트랜잭션에서 조회와 쓰기를 실행한다. 회차 영수증과 정정 감사 이벤트의 보관 기간·내용은 각각 관리한다. |
+| Observer | 최초 브라우저 구독은 `653c884`. 훅이 Firebase 수명과 React 상태 발행을 함께 담당했다. 주기적 재조회는 유휴 상태에서도 읽기 비용을 낸다. | Firebase onSnapshot → [createAttendanceStore](../web/attendance-observer.ts) → subscribe / getSnapshot → [useSyncExternalStore](../web/useAttendance.ts) → 대시보드 행·합계 / 학생 이력. 마지막 구독 해제 시 원본 리스너와 저장된 값을 정리한다. | `tests/login.ts`, `tests/course-browser.ts`에서 회차 전환, 두 교수 화면의 충돌·학생 재연결 후 최신 공결 표시를 확인했다. | 한 스토어의 소비자가 같은 스냅샷을 사용한다. 서로 다른 화면 인스턴스에는 독립 스토어가 있고 전체 회차 보기의 리스너 수는 회차 수에 비례한다. |
+| Facade | `048b302`에서 제출·결과 조회를 묶었지만 챌린지 발급은 촬영 컴포넌트가 API 주소를 직접 구성했다. 전체 촬영을 자동화하면 사용자 재촬영 동작을 보존하기 어렵다. | 카메라 켜기 / 제출 / 결과 조회 → [attendanceFacade.begin / submit / result](../web/check-in.ts) → 토큰·위치·multipart·요청 키·본인 결과 API. 화면은 사용자 촬영 시점과 미리보기를 관리한다. | `tests/course-browser.ts`가 실제 모델과 가상 카메라를 이용해 제출하고, 응답 유실 후 원래 키로 결과를 조회한다. | 컴포넌트가 인증 프로토콜을 직접 조립할 일이 줄었다. 기기 권한·네트워크 오류는 여전히 사용자에게 안내해야 한다. |
+| Template Method | 자동 출석 함수와 수동 정정 함수가 라우트의 역할 검사 및 각자의 저장 트랜잭션에 의존했다. 하나의 거대 분기나 공통 상위 트랜잭션 안에서 얼굴 추론을 하면 재시도 시 추론을 반복할 수 있다. | 두 POST 라우트 → [AttendanceWorkflow.execute](../server/attendance-workflow.ts) → 인증된 주체·역할 → 수업 범위 → input → evaluate → 트랜잭션 내 범위 재검사와 persist → result. [AutoCheckInWorkflow](../server/check-in.ts)는 추론·챌린지, [ManualCorrectionWorkflow](../server/corrections.ts)는 정책·대상·감사를 확장한다. | `tests/check-in.ts`에서 얼굴 교체·종료 경합·저장 실패·정정 충돌·권한 거절을 확인했다. 기준과 변경 후 모두 실패 시 부분 저장이 없었다. | 두 라우트가 상위 클래스의 정적 execute를 직접 호출해 훅이 제출 순서나 커밋 경계를 생략하지 못한다. 역할 확인용 읽기가 늘고 방식별 저장 불변식은 각 persist의 책임이다. |
+
+```mermaid
+flowchart LR
+  UI[촬영 화면] --> F[AttendanceFacade]
+  F --> A[자동 제출 API]
+  M[교수 정정 API] --> W[AttendanceWorkflow.execute]
+  A --> W
+  W --> C[자동 검사 체인]
+  C --> V[FaceVerifier]
+  V --> ONNX[YuNet / SFace]
+  W --> S[자동 또는 수동 판정 정책]
+  W --> T[Firestore 트랜잭션]
+  M2[교수 회차 변경 / 예약 종료] --> CMD[명령 실행기]
+  CMD --> ST[회차 State]
+  T -->|정정 명령| CMD
+  CMD --> DB[(Firestore)]
+  T --> DB
+  DB --> O[AttendanceStore]
+  O --> Views[회차 출석부 / 학생 이력]
+```
+
+아래 02~08단계 기록은 당시 설계와 최초 적용 근거다. 09단계의 최종 이름과 실행 경로는 위 표를 따른다.
 
 ## 08단계 Observer 실행 근거
 
