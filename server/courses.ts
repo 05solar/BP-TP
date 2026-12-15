@@ -1,4 +1,5 @@
 import { FieldValue, Timestamp, type DocumentSnapshot, type DocumentReference, type Transaction } from 'firebase-admin/firestore'
+import { faceRefs } from './face-store.ts'
 import { randomUUID } from 'node:crypto'
 import { type Course, type JoinRequest, type Member, type Session, inWindow, validText } from '../shared/courses.ts'
 import type { Account } from '../shared/account.ts'
@@ -124,7 +125,14 @@ export async function changeCourse(tx: Transaction, course: DocumentSnapshot, bo
     if (sessions.docs.some(s => s.get('status') === 'open' || s.get('finalizeState') === 'running')) {
       throw conflict('진행 중인 회차를 종료하거나 취소한 후 보관해 주세요.')
     }
+    const pendingFaceRefs: DocumentReference[] = []
     const pending = await tx.get(ref.collection('joinRequests'))
+    for (const name of ['faceProfiles','faceEnrollments']) {
+      const faces = await tx.get(ref.firestore.collection(name).where('courseId','==',ref.id).select())
+      // Read both collections before scheduling any deletes.
+      pendingFaceRefs.push(...faces.docs.map(d => d.ref))
+    }
+    for (const face of pendingFaceRefs) tx.delete(face)
     for (const item of pending.docs) tx.delete(item.ref)
     updates.status = 'archived'
     updates.archivedAt = now()
@@ -192,6 +200,9 @@ export async function changeMember(tx: Transaction, course: DocumentSnapshot, ui
     if (body.status !== 'inactive') throw invalid()
     if (!member.exists || member.get('status') !== 'active') throw conflict('활성 수강생이 아닙니다.')
     compareVersion(member, body.expectedVersion)
+    const faces = faceRefs(course.ref, uid)
+    tx.delete(faces.candidate)
+    tx.delete(faces.profile)
     tx.update(ref, { status: 'inactive', deactivatedAt: now(), version })
     tx.set(ref.collection('periods').doc(member.get('periodId')), { endedAt: now() }, { merge: true })
   }

@@ -84,7 +84,9 @@ export function cosine(a: Float32Array, b: Float32Array) {
 export async function loadFaceModels() {
   const options = { executionProviders: ['cpu'], intraOpNumThreads: 2, logSeverityLevel: 3 } as const
   const detector = await InferenceSession.create(await readModel(models.detector), options)
-  const recognizer = await InferenceSession.create(await readModel(models.recognizer), options)
+  const recognizer = await readModel(models.recognizer)
+    .then(bytes => InferenceSession.create(bytes, options))
+    .catch(async error => { await detector.release(); throw error })
   return {
     async extract(bytes: Buffer) {
       if (bytes.length > 8 * 1024 * 1024) throw new Error('FILE_TOO_LARGE')
@@ -105,7 +107,7 @@ export async function loadFaceModels() {
       if (vector.length !== 128 || !Number.isFinite(Math.hypot(...vector)) || !Math.hypot(...vector)) {
         throw new Error('INVALID_VECTOR')
       }
-      return { count: 1, score: faces[0].score, vector }
+      return { count: 1, score: faces[0].score, faceSize: Math.min(faces[0].w, faces[0].h), vector }
     },
     async close() {
       await Promise.all([detector.release(), recognizer.release()])

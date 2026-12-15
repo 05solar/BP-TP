@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore'
 import { createApi } from '../server/api.ts'
 import { connectAdmin } from '../server/firebase.ts'
+import { verifyFaces } from './face-workflow.ts'
 import { verifyCourses } from './courses.ts'
 
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9099')
@@ -95,7 +96,7 @@ try {
   batch.set(db.doc(s), { number: 1, status: 'open', placeName: '테스트 강의실', latitude: 0 })
   batch.set(db.doc(c + '/sessions/draft'), { number: 2, status: 'draft', placeName: '준비 중' })
   for (const u of [a, b]) {
-    batch.set(db.doc(c + '/members/' + u.uid), { studentUid: u.uid, status: 'active' })
+    batch.set(db.doc(c + '/members/' + u.uid), { studentUid: u.uid, status: 'active', periodId:randomUUID(), displayName:'학생', studentNo:'20260001' })
     batch.set(db.doc(attendance + '/' + u.uid), { studentUid: u.uid, status: 'present' })
   }
   await batch.commit()
@@ -172,6 +173,7 @@ try {
   assert.equal((await db.doc(own).get()).get('status'), 'present')
   console.log('Rules OK: anonymous, student A/B, teacher A/B, private paths and write denial')
 
+  await verifyFaces(base,db,a.token,b.token,t.token,other.token,a.uid)
   await verifyCourses(base, db, a, b, t, other)
   role(other.uid, false)
   await denied(read(other.store, 'courses/c2'))

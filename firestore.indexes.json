@@ -1,6 +1,9 @@
 {
   "indexes": [],
   "fieldOverrides": [
+    { "collectionGroup": "faceEnrollments", "fieldPath": "photoBytes", "indexes": [] },
+    { "collectionGroup": "faceEnrollments", "fieldPath": "embedding", "indexes": [] },
+    { "collectionGroup": "faceProfiles", "fieldPath": "embedding", "indexes": [] },
     {
       "collectionGroup": "joinRequests",
       "fieldPath": "studentUid",

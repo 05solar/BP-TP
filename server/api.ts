@@ -9,6 +9,7 @@ import {
   readSessions, requestSeat, teacherOnly, type Body,
 } from './courses.ts'
 import { changeSession, newSession } from './sessions.ts'
+import { faceRoute } from './face-routes.ts'
 import { evaluateLocation } from './location.ts'
 import { only, sessionFrom } from './courses.ts'
 
@@ -54,7 +55,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
   }
   if (!account.profile) throw new ApiFailure(403, 'PROFILE_REQUIRED', '먼저 프로필을 등록해 주세요.')
   const parts = path.split('/').slice(3)
-  if (parts.length > 4 || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
+  if (parts.length > (parts[1] === 'face' ? 5 : 4) || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
   const [id, kind, target, action] = parts
   const created = (data: unknown) => { res.statusCode = 201; return { data } }
   if (!id) {
@@ -63,6 +64,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     throw missing()
   }
   const ref = services.db.collection('courses').doc(id)
+  if (kind === 'face') return faceRoute(req, res, ref, account, parts.slice(2), () => readBody(req))
   if (method === 'GET') {
     if (!kind) return { data: await courseFor(ref, account) }
     if (kind === 'sessions' && !action) {
@@ -143,11 +145,12 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
 }
 
 export function createApi(services?: Services) {
-  return createServer(async (req, res) => {
+  return createServer({ requestTimeout: 30000, headersTimeout: 15000, connectionsCheckingInterval: 5000 }, async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
     try {
-      res.end(JSON.stringify(await route(req, res, services)))
+      const result = await route(req, res, services)
+      if (!res.writableEnded) res.end(JSON.stringify(result))
     } catch (cause) {
       const failure = cause instanceof ApiFailure ? cause :
         new ApiFailure(503, 'SERVICE_UNAVAILABLE', '서버 연결을 확인하고 다시 시도해 주세요.')
