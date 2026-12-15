@@ -1,0 +1,22 @@
+# 자료 활용과 작성 범위
+
+## 01단계
+
+- 사용자가 제공한 단계별 프롬프트, 안내문 정리, Term_Project_안내문 (1).pdf 8쪽을 대조해 필수 요건과 서비스 선택을 구분했다. 원문과 개인 경로는 Git에 추가하지 않았다.
+- OpenAI Codex가 요구 분석, 코드·화면·SVG·테스트·문서 작성 및 로컬 검증을 수행했다. 개발자는 이후 직접 검토·수정한 범위와 커밋을 추가해야 한다. 개별 학생의 기여 여부는 아직 확인하지 않았다.
+- 템플릿 프로젝트를 복제하지 않았다. 직접 작성한 UI는 서버 상태, 진행률, 개별 권한 요청과 재시도, 종료 처리다. 테스트 도안은 tests/fixtures.ts에서 도형으로 만든다. 외부 인물 사진과 실제 학생 데이터는 사용하지 않았다.
+
+| 출처·버전 | 활용·수정 | 확인 |
+|---|---|---|
+| [React / react-dom 19.3.1](https://react.dev/reference/react-dom/client/createRoot) MIT, [Vite 8.4.3](https://vite.dev/guide/) 및 plugin-react 6.3.1 MIT | 렌더링, 개발 프록시·빌드 설정 | V01·V03 |
+| [Node 24.18.0](https://nodejs.org/api/typescript.html), [TypeScript 7.0.2](https://www.typescriptlang.org/) Apache-2.0, [concurrently 10.1.0](https://github.com/open-cli-tools/concurrently) MIT | HTTP·테스트 러너, TS 검사와 동시 실행 | V01·V02 |
+| [Lucide React 1.91.0](https://lucide.dev/license) ISC, [Pretendard 1.3.9](https://github.com/orioncactus/pretendard) OFL-1.1 | 아이콘과 한국어 가변 글꼴, 점검 일러스트는 별도 작성 | V03 |
+| MDN [카메라](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)·[위치](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition), [Playwright Core 1.66.0](https://playwright.dev/docs/emulation) Apache-2.0 | 사용자 동작 기반 권한 요청과 Chrome 자동화 | V03 |
+| [Firebase CLI 15.40.0](https://firebase.google.com/docs/emulator-suite/install_and_configure), [데모 프로젝트](https://firebase.google.com/docs/emulator-suite/connect_firestore), [Email/Password](https://firebase.google.com/docs/auth/web/password-auth) | 데모 기동, 실제 프로젝트 준비 사항 정리 | V04 |
+| [ONNX Runtime Node 1.31.1](https://onnxruntime.ai/docs/get-started/with-javascript/node.html) MIT, [sharp 0.35.6](https://sharp.pixelplumbing.com/install/) Apache-2.0 | CPU 세션과 디코딩, 입력·출력 텐서 연결 | V05·V06 |
+| [YuNet 2023mar](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet) · [MIT, Shiqi Yu](https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/LICENSE) | 수정하지 않은 얼굴 검출 모델 | V05 |
+| [SFace 2021dec](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface) · [Apache-2.0](https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface/LICENSE) | 수정하지 않은 특징 추출 모델 | V05 |
+| [OpenCV 4.x 검출](https://github.com/opencv/opencv/blob/4.x/modules/objdetect/src/face_detect.cpp)·[정렬](https://github.com/opencv/opencv/blob/4.x/modules/objdetect/src/face_recognize.cpp) | 검출 수식과 다섯 기준점·채널 순서 참고. TS로 겹침 제거, 최소제곱 정렬·보간, 코사인 비교 구현 | V02·V05·V06 |
+| [Human 모델 자료](https://github.com/vladmandic/human/wiki/Models) | 후보와 모델별 라이선스 검토 | 설치·실행 미수행 |
+
+버전 근거는 package.json, package-lock.json, 설치된 패키지 메타데이터다. 모델은 코드 저장소에서 제외했다. 배포 시 글꼴·아이콘·네이티브 모듈·모델에 동봉된 저작권 표시와 라이선스를 보존해야 한다. [검증 기록](VERIFICATION.md)
