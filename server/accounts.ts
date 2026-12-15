@@ -5,10 +5,12 @@ import { studentNoPattern, validName, type Account, type Profile } from '../shar
 export class ApiFailure extends Error {
   status: number
   code: string
-  constructor(status: number, code: string, message: string) {
+  requestId?: string
+  constructor(status: number, code: string, message: string, requestId?: string) {
     super(message)
     this.status = status
     this.code = code
+    this.requestId = requestId
   }
 }
 export const invalid = () => new ApiFailure(400, 'INVALID_INPUT', '입력값을 확인해 주세요.')

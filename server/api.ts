@@ -9,6 +9,8 @@ import {
   readSessions, requestSeat, teacherOnly, type Body,
 } from './courses.ts'
 import { changeSession, newSession } from './sessions.ts'
+import { checkIn, issueChallenge, myAttempt, myAttendance } from './check-in.ts'
+import { finalizeSession } from './finalize.ts'
 import { faceRoute } from './face-routes.ts'
 import { evaluateLocation } from './location.ts'
 import { only, sessionFrom } from './courses.ts'
@@ -55,7 +57,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
   }
   if (!account.profile) throw new ApiFailure(403, 'PROFILE_REQUIRED', '먼저 프로필을 등록해 주세요.')
   const parts = path.split('/').slice(3)
-  if (parts.length > (parts[1] === 'face' ? 5 : 4) || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
+  if (parts.length > (parts[1] === 'face' || (['attempts','attendance'].includes(parts[3]) && parts[4] === 'me') ? 5 : 4) || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
   const [id, kind, target, action] = parts
   const created = (data: unknown) => { res.statusCode = 201; return { data } }
   if (!id) {
@@ -64,6 +66,19 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     throw missing()
   }
   const ref = services.db.collection('courses').doc(id)
+  if (kind === 'sessions' && target && ['challenges','check-ins','attempts','attendance'].includes(action)) {
+    if (account.role !== 'student') throw forbidden()
+    const s = ref.collection('sessions').doc(target)
+    if (method === 'POST' && action === 'challenges') {
+      only(await readBody(req),[])
+      return created(await issueChallenge(s,account.uid))
+    }
+    if (method === 'POST' && action === 'check-ins') return created(await checkIn(req,s,account.uid))
+    if (method === 'GET' && parts[4] === 'me') {
+      return {data:action === 'attempts' ? await myAttempt(s,account.uid,req.headers['idempotency-key']) : await myAttendance(s,account.uid)}
+    }
+    throw missing()
+  }
   if (kind === 'face') return faceRoute(req, res, ref, account, parts.slice(2), () => readBody(req))
   if (method === 'GET') {
     if (!kind) return { data: await courseFor(ref, account) }
@@ -140,6 +155,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     }
     throw missing()
   })
+  if (kind === 'sessions' && action === 'close') await finalizeSession(ref.collection('sessions').doc(target))
   if (method === 'DELETE') { res.statusCode = 204; return undefined }
   return apply || (kind === 'sessions' && !target) ? created(data) : { data }
 }
@@ -155,7 +171,7 @@ export function createApi(services?: Services) {
       const failure = cause instanceof ApiFailure ? cause :
         new ApiFailure(503, 'SERVICE_UNAVAILABLE', '서버 연결을 확인하고 다시 시도해 주세요.')
       const error: ApiError = {
-        code: failure.code, message: failure.message, requestId: randomUUID(), retryable: failure.status >= 500,
+        code: failure.code, message: failure.message, requestId: failure.requestId ?? randomUUID(), retryable: failure.status >= 500 || failure.status === 429,
       }
       res.writeHead(failure.status).end(JSON.stringify({ error }))
     }

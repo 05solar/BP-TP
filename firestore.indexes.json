@@ -1,6 +1,13 @@
 {
-  "indexes": [],
+  "indexes": [
+    { "collectionGroup": "sessions", "queryScope": "COLLECTION_GROUP", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "endsAt", "order": "ASCENDING" }
+    ] }
+  ],
   "fieldOverrides": [
+    { "collectionGroup": "sessions", "fieldPath": "finalizeState", "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }] },
+    { "collectionGroup": "attendanceChallenges", "fieldPath": "purgeAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "attendanceAttempts", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
     { "collectionGroup": "faceEnrollments", "fieldPath": "photoBytes", "indexes": [] },
     { "collectionGroup": "faceEnrollments", "fieldPath": "embedding", "indexes": [] },
     { "collectionGroup": "faceProfiles", "fieldPath": "embedding", "indexes": [] },

@@ -60,6 +60,7 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
   const version = compareVersion(doc, body.expectedVersion)
   const members = action === 'open'
     ? (await tx.get(course.ref.collection('members').where('status', '==', 'active'))).docs : []
+  if (action === 'cancel' && doc.get('finalizeState') === 'running') throw conflict('결석 확정 중입니다. 잠시 후 다시 시도하세요.')
   const step = transition(previous, action, Date.now(), members.length)
   if (step.error) throw conflict(step.error)
   if (action === 'delete' || action === 'edit' || action === 'open') {
@@ -98,6 +99,7 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
     updates.cancelledAt = now()
   } else {
     updates.closedAt = now()
+    updates.finalizeState = 'running'
   }
   const result = { id: sid, status: step.next, version }
   const event = { actorUid: uid, action, courseId: course.id, sessionId: sid, requestId: id }

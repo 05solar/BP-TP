@@ -13,7 +13,7 @@ export type Settings = {
 }
 export type Session = Omit<Settings, 'latitude' | 'longitude'> & {
   id: string; status: SessionStatus; version: number
-  latitude?: number; longitude?: number; rosterCount?: number; eligible?: boolean; canCheckIn?: boolean
+  latitude?: number; longitude?: number; rosterCount?: number; finalizeState?: 'none' | 'running' | 'done'; eligible?: boolean; canCheckIn?: boolean
 }
 export const settingKeys = [
   'number', 'placeName', 'latitude', 'longitude', 'radiusM', 'maxAccuracyM', 'startsAt', 'lateAt', 'endsAt',
