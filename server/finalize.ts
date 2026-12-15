@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { FieldPath, Timestamp, type DocumentReference, type Firestore } from 'firebase-admin/firestore'
-import { changeSession } from './sessions.ts'
+import { invokeCommand } from './command.ts'
+import { sessionCommand } from './sessions.ts'
 import { now } from './courses.ts'
 
 // The cursor and its page of absence records commit together, including on worker restarts.
@@ -44,7 +45,7 @@ export async function closeDueSessions(db:Firestore) {
     await db.runTransaction(async tx => {
       const [c,s] = await tx.getAll(course,session.ref)
       if (c.get('status') === 'active' && s.get('status') === 'open' && s.get('endsAt').toMillis() <= Date.now()) {
-        await changeSession(tx,c,s.id,'close',{expectedVersion:s.get('version')},'system',key)
+        await invokeCommand(tx,sessionCommand(c,s.id,'close',{expectedVersion:s.get('version')},'system',key))
       }
     })
   }

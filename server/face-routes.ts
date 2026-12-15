@@ -4,8 +4,8 @@ import { Timestamp, type DocumentReference, type DocumentSnapshot, type Transact
 import type { Account } from '../shared/account.ts'
 import { ApiFailure, forbidden, invalid } from './accounts.ts'
 import { assertOwner, conflict, only, type Body } from './courses.ts'
-import { cosine } from './face.ts'
-import { extractUpload, modelVersion, preprocessingVersion, threshold, consentVersion } from './face-input.ts'
+import { faceVerifier } from './face-verifier.ts'
+import { extractUpload, modelVersion, preprocessingVersion, consentVersion } from './face-input.ts'
 import { faceRefs } from './face-store.ts'
 
 const day = 86400000
@@ -89,7 +89,7 @@ export async function faceRoute(req: IncomingMessage, res: ServerResponse, cours
       if (verify) {
         const p = await tx.get(profile)
         if (!valid(p) || !compatible(p) || p.get('profileId') !== current.profileId || p.get('periodId') !== current.period) throw unapproved()
-        if (cosine(Float32Array.from(extracted.embedding), Float32Array.from(p.get('embedding'))) < threshold) {
+        if (!faceVerifier.matches(p.get('embedding'),extracted.embedding)) {
           throw new ApiFailure(422, 'FACE_MISMATCH', '승인 얼굴과 일치하지 않습니다.')
         }
         return { data: { matched: true } }

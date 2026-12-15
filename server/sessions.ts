@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore'
+import { Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore'
 import { settingKeys, settingsError, transition, validText, type Action, type Settings, type Session } from '../shared/courses.ts'
 import { ApiFailure, invalid } from './accounts.ts'
 import { activeOnly, compareVersion, conflict, now, only, sessionFrom, type Body } from './courses.ts'
@@ -35,28 +35,39 @@ export async function newSession(tx: Transaction, course: DocumentSnapshot, body
   return { ...settings, ...initial, id: ref.id }
 }
 
-export async function changeSession(tx: Transaction, course: DocumentSnapshot, sid: string,
-  action: string, body: Body, uid: string, key?: string) {
+type SessionAction = 'open'|'close'|'cancel'
+export function sessionCommand(course:DocumentSnapshot,sid:string,action:SessionAction,body:Body,uid:string,key?:string) {
   activeOnly(course)
-  if (!isAction(action)) throw invalid()
+  only(body,action === 'cancel' ? ['expectedVersion','reason'] : ['expectedVersion'])
+  if (!key || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw invalid()
+  const ref = course.ref.collection('sessions').doc(sid)
+  const id = createHash('sha256').update(JSON.stringify([uid,action,ref.path,key])).digest('hex')
+  const receipt = ref.firestore.collection('commandReceipts').doc(id)
+  const fingerprint = createHash('sha256').update(JSON.stringify([body.expectedVersion,body.reason])).digest('hex')
+  return {
+    async replay(tx:Transaction) {
+      const existing = await tx.get(receipt)
+      if (!existing.exists) return
+      if (!(await tx.get(ref)).exists) throw new ApiFailure(404,'NOT_FOUND','회차가 없습니다.')
+      if (existing.get('expiresAt').toMillis() <= Date.now()) throw conflict('이전 요청이 만료됐습니다. 새로고침해 주세요.')
+      if (existing.get('payloadHash') !== fingerprint) throw new ApiFailure(409,'KEY_REUSED','다른 요청에 사용한 키입니다.')
+      return existing.get('result')
+    },
+    apply:(tx:Transaction) => mutateSession(tx,course,sid,action,body,uid,{id,receipt,fingerprint}),
+  }
+}
+
+export function changeDraft(tx:Transaction,course:DocumentSnapshot,sid:string,action:'edit'|'delete',body:Body,uid:string) {
+  return mutateSession(tx,course,sid,action,body,uid)
+}
+
+async function mutateSession(tx: Transaction, course: DocumentSnapshot, sid: string,
+  action: Action, body: Body, uid: string, command?: {id:string;receipt:DocumentReference;fingerprint:string}) {
+  activeOnly(course)
   const ref = course.ref.collection('sessions').doc(sid)
   const doc = await tx.get(ref)
   if (!doc.exists) throw new ApiFailure(404, 'NOT_FOUND', '회차가 없습니다.')
   const previous = sessionFrom(doc)
-  const command = action === 'open' || action === 'close' || action === 'cancel'
-  const id = createHash('sha256').update(JSON.stringify([uid, action, ref.path, key])).digest('hex')
-  const receipt = ref.firestore.collection('commandReceipts').doc(id)
-  const fingerprint = createHash('sha256').update(JSON.stringify([body.expectedVersion, body.reason])).digest('hex')
-  if (command) {
-    only(body, action === 'cancel' ? ['expectedVersion', 'reason'] : ['expectedVersion'])
-    if (!key || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw invalid()
-    const existing = await tx.get(receipt)
-    if (existing.exists) {
-      if (existing.get('expiresAt').toMillis() <= Date.now()) throw conflict('이전 요청이 만료됐습니다. 새로고침해 주세요.')
-      if (existing.get('payloadHash') !== fingerprint) throw new ApiFailure(409, 'KEY_REUSED', '다른 요청에 사용한 키입니다.')
-      return existing.get('result')
-    }
-  }
   const version = compareVersion(doc, body.expectedVersion)
   const members = action === 'open'
     ? (await tx.get(course.ref.collection('members').where('status', '==', 'active'))).docs : []
@@ -80,6 +91,8 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
     tx.update(ref, { ...persisted(settings), version, updatedAt: now() })
     return { ...previous, ...settings, version }
   }
+  if (!command) throw invalid()
+  const {id,receipt,fingerprint} = command
   const updates: Body = { status: step.next, version, updatedAt: now() }
   if (action === 'open') {
     const error = settingsError(previous as Settings)
@@ -112,8 +125,4 @@ export async function changeSession(tx: Transaction, course: DocumentSnapshot, s
   tx.create(receipt, { ...event, result, payloadHash: fingerprint, committedAt: now(),
     expiresAt: Timestamp.fromMillis(Date.now() + 86400000) })
   return result
-}
-
-function isAction(value: string): value is Action {
-  return ['edit', 'delete', 'open', 'close', 'cancel'].includes(value)
 }
