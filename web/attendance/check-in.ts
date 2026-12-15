@@ -16,11 +16,16 @@ async function submitAttendance(path:string,user:User,challenge:Challenge,photo:
   const token = await user.getIdToken()
   const key = crypto.randomUUID()
   sessionStorage.setItem(keyName(path,user),key)
-  const res = await fetch('/api' + path + '/check-ins',{method:'POST',headers:{Authorization:'Bearer ' + token,
-    'Idempotency-Key':key},body:form,cache:'no-store',signal:AbortSignal.timeout(35000)})
-  const body = await res.json()
-  if (!res.ok) throw new RequestError(body.error)
-  return labels[body.data.status] + ' 확정'
+  try {
+    const res = await fetch('/api' + path + '/check-ins',{method:'POST',headers:{Authorization:'Bearer ' + token,
+      'Idempotency-Key':key},body:form,cache:'no-store',signal:AbortSignal.timeout(35000)})
+    const body = await res.json()
+    if (!res.ok) throw new RequestError(body.error)
+    return labels[body.data.status] + ' 확정'
+  } catch (error) {
+    if (error instanceof RequestError) throw error
+    return checkResult(path,user)
+  }
 }
 
 async function checkResult(path:string,user:User) {
@@ -32,7 +37,7 @@ async function checkResult(path:string,user:User) {
   }
   const record = await api<{status:string;cancelled:boolean} | null>(path + '/attendance/me',user)
   if (record) return (record.cancelled ? '취소된 회차 · ' : '') + labels[record.status] + ' 확정'
-  return attempt?.message ?? (key ? '아직 확정된 결과가 없습니다. 잠시 후 다시 조회하세요.' : '아직 제출된 출석 기록이 없습니다.')
+  throw new Error(attempt?.message ?? '출석 확정을 확인하지 못했어요. 연결 상태를 확인해 주세요.')
 }
 
 export const attendanceFacade = {

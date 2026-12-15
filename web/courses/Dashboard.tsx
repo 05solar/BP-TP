@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAttendance } from '../attendance/useAttendance'
 import { StudentHistory } from '../attendance/StudentHistory'
 import { attendanceLabels, type AttendanceView } from '../../shared/attendance'
-import { BookOpen, ChevronRight, Plus, RefreshCw } from 'lucide-react'
+import { BookOpen, ChevronRight, ChevronDown, CalendarCheck, Plus, RefreshCw } from 'lucide-react'
 import type { Account } from '../../shared/account'
 import type { Course, JoinRequest, Member, PendingCourse, Session } from '../../shared/courses'
 import { api, message, type SignedIn } from '../auth/firebase'
@@ -109,8 +109,12 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
       </div>
       {!id && <img src="/scan.svg" alt="" />}
     </section>
-    {!id && !teacher && <button aria-expanded={history} onClick={() => setHistory(!history)}>{history ? '이력 닫기' : '내 출석 이력 보기'}</button>}
-    {!id && !teacher && history && <StudentHistory user={user} emulators={emulators} />}
+    {!id && !teacher && <section className="history-card">
+      <button className="history-toggle" aria-expanded={history} aria-controls="student-history" onClick={() => setHistory(!history)}>
+        <CalendarCheck aria-hidden="true" size={21} /><span>내 출석 이력</span><ChevronDown aria-hidden="true" size={18} />
+      </button>
+      <div id="student-history" hidden={!history}>{history && <StudentHistory user={user} emulators={emulators} />}</div>
+    </section>}
     {course && teacher && <CourseTools course={course} open={setDialog} />}
     {summary && <div className="stats">
       <div>수강생<strong>{summary.members}명</strong></div><div>회차<strong>{summary.sessions}회</strong></div>
@@ -129,7 +133,7 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
           {!id && <button onClick={create}><Plus size={17} />{teacher ? '수업 만들기' : '수강 신청'}</button>}
         </div>
       </div>
-      {details && tab === 'sessions' && details.rows.length > 1 && <label>조회 회차 <select value={sessionFilter}
+      {details && tab === 'sessions' && details.rows.length > 1 && <label className="session-filter">조회 회차 <select value={sessionFilter}
         onChange={e => setSessionFilter(e.target.value)}><option value="">전체 회차</option>
         {details.rows.map(s => <option key={s.id} value={s.id}>{s.number}회차 · {s.placeName}</option>)}</select></label>}
       {feedError ? <p role="alert">{feedError} <button onClick={retry}>다시 연결</button></p> :

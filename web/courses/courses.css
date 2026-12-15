@@ -87,3 +87,46 @@
 .correction-form { display: grid; gap: .6rem; max-width: 32rem; }
 .correction-form label { display: grid; gap: .3rem; }
 .correction-form textarea, .correction-form select { font: inherit; padding: .5rem; }
+
+.history-card { margin: 0 0 18px; background: white; border: 1px solid #dce5f0; border-radius: 18px; overflow: hidden }
+.courses .history-toggle {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 14px 20px;
+  background: #fff; color: #233958; font-size: 17px; font-weight: 700; text-align: left;
+}
+.history-toggle > svg:first-child { color: #365fa9 }
+.history-toggle > svg:last-child { margin-left: auto; color: #62738a }
+.history-toggle[aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
+.history-toggle:hover { background: #f5f8fc }
+.history-toggle:focus-visible { outline-offset: -4px }
+.history-body { position: relative; margin: 0 18px; padding: 16px 0; border-top: 1px solid #e4eaf2 }
+.history-body > p, .history-course:first-of-type > h3 { padding-right: 46px }
+.courses .history-refresh { position: absolute; right: 0; top: 2px; min-width: 44px; min-height: 44px }
+.history-course + .history-course { margin-top: 18px }
+.history-course h3 { font-size: 16px; margin: 0 0 10px; overflow-wrap: anywhere }
+.history-course ul { list-style: none; padding: 0 12px; margin: 0; background: #f7f9fc; border-radius: 12px }
+.history-course li { padding: 10px 0 }
+.history-course li + li { border-top: 1px solid #dfe6ef }
+.history-entry, .session-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center }
+.history-entry > span:first-child { font-weight: 600 }
+.history-entry small, .history-course h3 small { font-size: 12px; font-weight: 500; margin-top: 2px }
+.session-heading h3 { font-size: 17px; line-height: 1.45; overflow-wrap: anywhere }
+.courses .session-state { margin: 0 0 3px; font-size: 13px }
+.attendance-badge {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+  padding: 5px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.5;
+  background: #e9edf3; color: #45556b;
+}
+.attendance-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.attendance-badge.present { background: #dcf5e8; color: #126343 }
+.attendance-badge.late { background: #fff0cb; color: #82530a }
+.attendance-badge.absent { background: #ffe4e4; color: #a13243 }
+.attendance-badge.excused { background: #ede8ff; color: #61479a }
+.session-filter { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px }
+.session-filter select { flex: 1; min-width: 0; max-width: 24rem; min-height: 44px; padding: 6px 10px; font: inherit; border: 1px solid #cbd6e3; border-radius: 9px; background: white; color: inherit }
+@media (max-width: 480px) {
+  .courses .history-toggle { padding: 12px 16px; min-height: 54px; font-size: 16px }
+  .history-body { margin-inline: 14px }
+  .student-session .actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); gap: 8px }
+  .courses .student-session button { min-height: 44px }
+  .session-heading { gap: 8px }
+}

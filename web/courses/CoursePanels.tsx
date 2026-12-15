@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Copy, Plus } from 'lucide-react'
 import { inWindow, transition, type Course, type Member, type JoinRequest, type Action } from '../../shared/courses'
-import { koreanTime, type DialogSpec } from './CourseDialog'
+import type { DialogSpec } from './CourseDialog'
 import type { SessionRow } from './Dashboard'
-import { attendanceFacade } from '../attendance/check-in'
-import { message } from '../auth/firebase'
+import { AttendanceBadge } from '../attendance/AttendanceBadge'
 import { AttendancePanel } from '../attendance/AttendancePanel'
 import { Capture } from '../attendance/Capture'
 import type { User } from 'firebase/auth'
@@ -78,7 +77,6 @@ export function Sessions({ course, rows, teacher, open, user, reload }: Controls
   const [now, setNow] = useState(Date.now)
   const [report,setReport] = useState<string>()
   const [checking,setChecking] = useState<string>()
-  const [results,setResults] = useState<Record<string,string>>({})
   const [selected, setSelected] = useState<string>()
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000)
@@ -113,7 +111,7 @@ export function Sessions({ course, rows, teacher, open, user, reload }: Controls
     </>
   }
   return <>
-    {teacher && active && <div className="line add-session"><small>한국 시간 기준</small>
+    {teacher && active && <div className="line add-session">
       <button onClick={() => open({ path, method: 'POST', kind: 'session', title: '새 회차 만들기',
         number: Math.max(0, ...rows.map(s => s.number)) + 1, submit: '회차 저장' })}>
         <Plus size={17} />회차 추가</button></div>}
@@ -121,14 +119,13 @@ export function Sessions({ course, rows, teacher, open, user, reload }: Controls
       <h3>등록된 회차가 없어요.</h3>
       {teacher && !active && course.status === 'draft' && <p>먼저 수업을 활성화해 주세요.</p>}
     </div>}
-    {rows.map(s => <article key={s.id} className="session-row">
-      <div className="line"><h3>{s.number}회차 · {s.placeName}</h3>
-        <span className={'badge ' + s.status}>{label[s.status]}{teacher && s.status !== 'cancelled' && s.result && ' · ' + s.result}</span>
+    {rows.map(s => <article key={s.id} className={'session-row'+(teacher ? '' : ' student-session')}>
+      <div className="session-heading"><div>
+        {!teacher && <small className="session-state">{label[s.status]}</small>}
+        <h3>{s.number}회차 · {s.placeName}</h3></div>
+        {teacher ? <span className={'badge ' + s.status}>{label[s.status]}{s.status !== 'cancelled' && s.result && ' · ' + s.result}</span>
+          : s.result && <AttendanceBadge label={s.result} />}
       </div>
-      <small>시작 {koreanTime(s.startsAt).replace('T',' ')} · 지각 {koreanTime(s.lateAt).replace('T',' ')} · 종료 {koreanTime(s.endsAt).replace('T',' ')}</small>
-      <small>반경 {s.radiusM}m · 정확도 {s.maxAccuracyM}m 이내
-        {teacher && s.rosterCount !== undefined && ' · 개설 명단 ' + s.rosterCount + '명'}</small>
-      {teacher && <small>위도 {s.latitude} · 경도 {s.longitude}</small>}
       {teacher && s.roster && <details className="roster">
         <summary>개설 당시 명단 보기</summary>
         {s.roster.map(m => <small key={m.studentUid}>{m.displayName} · {m.studentNo} · UID {m.studentUid}</small>)}
@@ -138,29 +135,21 @@ export function Sessions({ course, rows, teacher, open, user, reload }: Controls
         {report===s.id && (s.records ? <AttendancePanel key={s.id} user={user} roster={s.roster} records={s.records}
           path={path+'/'+s.id} editable={active && (s.status==='open' || (s.status==='closed' && s.finalizeState==='done'))} /> :
           <p>서버 연결을 확인하고 있습니다.</p>)}</div>}
-      {!teacher && s.corrected && <small>교수 정정</small>}
-      {!teacher && s.result && <div className="course-row"><strong>내 출석</strong><span>{s.result}</span></div>}
-      {!teacher && s.status === 'open' && <small>{!s.eligible ? '개설 당시 수강 명단에 포함되지 않았어요.' :
+      {!teacher && s.status === 'open' && s.result === '미인증' && <small>{!s.eligible ? '개설 당시 수강 명단에 포함되지 않았어요.' :
         inWindow(s,now) ? '인증 시간 내' : '인증 시간 외'}</small>}
-      {s.finalizeState === 'running' && <small>결석 확정 중</small>}
+      {teacher && s.finalizeState === 'running' && <small>결석 확정 중</small>}
       {teacher && active && actions(s)}
-      {!teacher && s.eligible && <div className="actions">
-        {inWindow(s,now) && s.result === '미인증' && <button onClick={() => {
+      {!teacher && s.eligible && inWindow(s,now) && s.result === '미인증' && <div className="actions">
+        <button onClick={() => {
           setSelected(undefined); setChecking(checking === s.id ? undefined : s.id)
-        }}>{checking === s.id ? '인증 닫기' : '출석 인증 시작'}</button>}
-        <button className="secondary" onClick={async () => {
-          try { const result = await attendanceFacade.result(path + '/' + s.id,user); setResults(v => ({...v,[s.id]:result})) }
-          catch (e) { setResults(v => ({...v,[s.id]:message(e)})) }
-        }}>서버 결과 조회</button>
-      </div>}
-      {results[s.id] && <p role="status">{results[s.id].endsWith(' 확정') && s.records?.[user.uid] ?
-        (s.status === 'cancelled' ? '취소된 회차 · ' : '') + s.result + ' 확정' : results[s.id]}</p>}
-      {checking === s.id && inWindow(s,now) && <Capture user={user} path={path + '/' + s.id} attendance onSaved={reload} />}
-      {!teacher && s.eligible && inWindow(s,now) && <div>
-        <button onClick={() => { setChecking(undefined); setSelected(selected === s.id ? undefined : s.id) }}>
+        }}>{checking === s.id ? '인증 닫기' : '출석 인증 시작'}</button>
+        <button className="secondary" onClick={() => { setChecking(undefined); setSelected(selected === s.id ? undefined : s.id) }}>
           {selected === s.id ? '점검 닫기' : '촬영·위치 점검'}</button>
-        {selected === s.id && <Capture user={user} path={path + '/' + s.id} />}
       </div>}
+      {s.result === '미인증' && inWindow(s,now) && <>
+        {checking === s.id && <Capture user={user} path={path + '/' + s.id} attendance onSaved={reload} />}
+        {selected === s.id && <Capture user={user} path={path + '/' + s.id} />}
+      </>}
     </article>)}
   </>
 }

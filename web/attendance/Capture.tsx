@@ -46,7 +46,7 @@ export function Capture({ user, path, enrollment, attendance, onSaved }: { user:
       setPhoto('')
       setCameraStatus(enrollment ? '담당 교수에게 승인을 요청했어요.' : '승인 얼굴과 일치합니다.')
       onSaved?.()
-    } catch (e) { setCameraStatus((e instanceof Error ? e.message : message(e)) + (attendance ? ' 아래에서 서버 결과를 조회할 수 있어요.' : '')) }
+    } catch (e) { setCameraStatus(e instanceof Error ? e.message : message(e)) }
     finally { if (attendance) setPhoto(''); submitting.current = false; setSending(false) }
   }
   function release() {
