@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Firestore } from 'firebase/firestore'
+import { useAttendance } from './useAttendance'
+import { StudentHistory } from './StudentHistory'
+import { attendanceLabels, type AttendanceView } from '../shared/attendance'
 import { BookOpen, ChevronRight, Plus, RefreshCw } from 'lucide-react'
 import type { Account } from '../shared/account'
 import type { Course, JoinRequest, Member, PendingCourse, Session } from '../shared/courses'
@@ -8,15 +10,12 @@ import { CourseDialog, type DialogSpec } from './CourseDialog'
 import { FacePanel } from './FacePanel'
 import { CourseTools, Members, Sessions } from './CoursePanels'
 
-const results: Record<string, string> = {
-  present: '출석', late: '지각', absent: '결석', excused: '공결',
-}
-export type SessionRow = Session & { result?: string; roster?: JoinRequest[] }
+export type SessionRow = Session & { result?: string; records?:Record<string,AttendanceView>; corrected?:boolean; roster?: JoinRequest[] }
 type Details = { course: Course; rows: SessionRow[]; members: Member[]; requests: JoinRequest[] }
 type Listing = { items: Course[]; pending?: PendingCourse[] }
-let store: Firestore | undefined
 
-async function detail({ emulators, user }: SignedIn, id: string, teacher: boolean): Promise<Details> {
+
+async function detail({ user }: SignedIn, id: string, teacher: boolean): Promise<Details> {
   const route = '/courses/' + id
   const course = await api<Course>(route, user)
   const [sessions, members, requests] = await Promise.all([
@@ -24,28 +23,10 @@ async function detail({ emulators, user }: SignedIn, id: string, teacher: boolea
     teacher ? api<{items: Member[]}>(route + '/members', user) : { items: [] },
     teacher ? api<{items: JoinRequest[]}>(route + '/join-requests', user) : { items: [] },
   ])
-  const { getFirestore, connectFirestoreEmulator, collection, doc, getDocFromServer, getDocsFromServer } =
-    await import('firebase/firestore')
-  if (!store) {
-    store = getFirestore()
-    if (emulators) connectFirestoreEmulator(store, '127.0.0.1', 8080)
-  }
-  const db = store
   const rows = await Promise.all(sessions.items.map(async session => {
-    if (session.status === 'draft') return session
-    const roster = teacher && session.rosterCount !== undefined
-      ? (await api<{items: JoinRequest[]}>(route + '/sessions/' + session.id + '/roster', user)).items : undefined
-    if (session.status === 'cancelled') return { ...session, roster }
-    const records = collection(db, 'courses', id, 'sessions', session.id, 'attendance')
-    if (teacher) {
-      const snapshot = await getDocsFromServer(records)
-      const ids = roster && new Set(roster.map(r => r.studentUid))
-      const count = snapshot.docs.filter(d => (!ids || ids.has(d.id)) && d.get('studentUid') === d.id).length
-      return { ...session, roster, result: '기록 ' + count + '건' }
-    }
-    const snapshot = await getDocFromServer(doc(records, user.uid))
-    return { ...session, result: snapshot.exists() ? results[snapshot.get('status')] :
-      session.finalizeState === 'running' && session.eligible ? '결석 확정 중' : session.eligible ? '미인증' : '명단 제외' }
+    if (!teacher || session.rosterCount === undefined || session.status === 'draft') return session
+    const roster = await api<{items:JoinRequest[]}>(route + '/sessions/' + session.id + '/roster',user)
+    return {...session,roster:roster.items}
   }))
   return { course, rows, members: members.items, requests: requests.items }
 }
@@ -62,8 +43,34 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
   const home = '/' + account.role
   const id = path === home ? null : path.slice((home + '/courses/').length)
   const course = details?.course
-  const summary = course?.summary
+  const [history,setHistory] = useState(false)
+  const [sessionFilter,setSessionFilter] = useState('')
+  const visible = details?.rows.filter(s => !sessionFilter || s.id === sessionFilter) ?? []
+  const subscribed = !loading && details?.course.id === id && tab !== 'members' ? visible.filter(s => s.status !== 'draft') : []
+  const pathFor = (sid:string) => 'courses/'+id+'/sessions/'+sid
+  const {feeds,online,retry} = useAttendance(subscribed.map(s => pathFor(s.id)),user.uid,teacher,emulators)
+  const rows = visible.map(s => {
+    const feed=feeds[pathFor(s.id)]
+    if (feed?.error) return {...s,records:undefined,result:undefined,corrected:false}
+    if (!feed || feed.connection !== '실시간 연결') return s
+    const mine=feed.records[user.uid]
+    const count=s.roster ? s.roster.filter(p => feed.records[p.studentUid]).length : Object.keys(feed.records).length
+    return {...s,records:feed.records,corrected:mine?.corrected,result:teacher ? '기록 '+count+'건' :
+      mine ? attendanceLabels[mine.status] : s.finalizeState === 'running' && s.eligible ? '결석 확정 중' : s.eligible ? '미인증' : '명단 제외'}
+  })
+  let summary = sessionFilter ? undefined : course?.summary
+  if (summary && subscribed.length && subscribed.every(s => feeds[pathFor(s.id)]?.connection === '실시간 연결')) {
+    summary = {...summary,present:0,late:0,absent:0,excused:0}
+    for (const row of rows) {
+      if (!row.records || row.status === 'cancelled') continue
+      const ids = row.roster?.map(p => p.studentUid) ?? Object.keys(row.records)
+      for (const uid of ids) { const record=row.records[uid]; if (record) summary[record.status]++ }
+    }
+  }
+  const feedError=Object.values(feeds).find(f => f.error)?.error
+  const connecting=!online || subscribed.some(s => feeds[pathFor(s.id)]?.connection !== '실시간 연결')
   function reload() {
+    setSessionFilter('')
     setDialog(undefined)
     setAttempt(n => n + 1)
   }
@@ -102,6 +109,8 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
       </div>
       {!id && <img src="/scan.svg" alt="" />}
     </section>
+    {!id && !teacher && <button aria-expanded={history} onClick={() => setHistory(!history)}>{history ? '이력 닫기' : '내 출석 이력 보기'}</button>}
+    {!id && !teacher && history && <StudentHistory user={user} emulators={emulators} />}
     {course && teacher && <CourseTools course={course} open={setDialog} />}
     {summary && <div className="stats">
       <div>수강생<strong>{summary.members}명</strong></div><div>회차<strong>{summary.sessions}회</strong></div>
@@ -120,6 +129,11 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
           {!id && <button onClick={create}><Plus size={17} />{teacher ? '수업 만들기' : '수강 신청'}</button>}
         </div>
       </div>
+      {details && tab === 'sessions' && details.rows.length > 1 && <label>조회 회차 <select value={sessionFilter}
+        onChange={e => setSessionFilter(e.target.value)}><option value="">전체 회차</option>
+        {details.rows.map(s => <option key={s.id} value={s.id}>{s.number}회차 · {s.placeName}</option>)}</select></label>}
+      {feedError ? <p role="alert">{feedError} <button onClick={retry}>다시 연결</button></p> :
+        subscribed.length > 0 && <small role="status">{connecting ? '서버 연결 확인 중…' : '실시간 연결'}</small>}
       {error ? <p className="notice form-error" role="alert">{error}</p> :
         loading ? <p className="notice" role="status">불러오는 중…</p> :
         listing ? <>
@@ -138,7 +152,7 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
             </div><span className={'badge ' + c.status}>{c.status === 'draft' ? '초안' : c.status === 'archived' ? '보관' : '운영 중'}</span><ChevronRight /></a>)}
         </> : details && (tab === 'members'
           ? <Members {...details} open={setDialog} />
-          : <Sessions {...details} reload={reload} user={user} teacher={teacher} open={setDialog} />)}
+          : <Sessions {...details} rows={rows} reload={reload} user={user} teacher={teacher} open={setDialog} />)}
     </section>
     {course?.status === 'active' && (!teacher || tab === 'members') && <FacePanel key={course.id} courseId={course.id} user={user} teacher={teacher} />}
     {id !== null && <a className="back" href={home}>수업 목록으로 돌아가기</a>}

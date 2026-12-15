@@ -13,9 +13,9 @@ A는 과제 안내문 1~8쪽의 요구, S는 출석 서비스의 추가 요구�
 | A03 | Firebase 주요 데이터 CRUD 및 삭제 대체 사유 | server/courses.ts, server/sessions.ts | V17·V18 초안 삭제, 취소·보관 전후 대조 | ② 구조도와 정책 | [수업·회차 로컬 통과](DECISIONS.md) |
 | A04 | 새로고침·재로그인 후 영속성 | server/accounts.ts, web/Dashboard.tsx | V14·V18 저장 후 재접속 | ④ 전후 기록 | 로컬 프로필·수업·회차 확인 |
 | A05 | Security Rules로 허용되지 않은 읽기·쓰기 차단 | firestore.rules, tests/emulators.ts | V13 비로그인·본인·타인 허용/거절 및 원본 유지 | ② 권한 표·Rules, ④ 결과 | 로컬 대표 사례 통과 |
-| A06 | 서비스 규칙 적용 | shared/courses.ts, 05~08 | V16·V17 경계·상태·버전 | ② 규칙, ④ 결과 | 회차 규칙 통과, 인증·정정 예정 |
+| A06 | 서비스 규칙 적용 | shared/courses.ts, 05~08 | V16·V17 경계·상태·버전 | ② 규칙, ④ 결과 | 회차·인증·교수 정정 로컬 통과 |
 | A07 | 입력·로그인·로딩·빈 목록·저장 실패 안내 및 거짓 성공 방지 | web/main.tsx, web/CourseDialog.tsx | V03·V14·V18, 오류·재시도 | ④ 실패 화면 | 인증·조회·설정 저장 확인 |
-| A08 | 서로 다른 패턴 8종 이상 실행, 화면·규칙·데이터 책임 분리 | shared/courses.ts, 09 | V16~V18, 실제 호출과 변경 전후 동작 비교 | ③ 목록·문제·선택·대안·참여자·구조도·핵심 코드 위치·장단점·한계 | [State 1/8 확인](PATTERNS.md) |
+| A08 | 서로 다른 패턴 8종 이상 실행, 화면·규칙·데이터 책임 분리 | shared/courses.ts, 09 | V16~V18, 실제 호출과 변경 전후 동작 비교 | ③ 목록·문제·선택·대안·참여자·구조도·핵심 코드 위치·장단점·한계 | [State·Observer 실행 확인](PATTERNS.md) |
 | A09 | 핵심 규칙 자동 테스트, 실제 화면과 권한 확인 | tests/, 05~11 | V02~V06·V11~V15, 이후 통합·실기기 | ④ 조건·기대·결과·실패 | [부분·R01~R08 계획](RULES.md) |
 | A10 | GitHub 개발 이력과 최종 SHA Actions 빌드·핵심 검사 | Git, 10·13 | 커밋·PR·실행 링크 | ⑤ 이력, ④ CI | 로컬 커밋만 |
 | A11 | JCloud 프런트 배포·외부 로그인·저장, 채점 기간 유지 | 11 | 외부 새로고침·이동·로그인·저장 | ④ 배포 URL·기기 | 외부 대기 |
@@ -38,7 +38,7 @@ A는 과제 안내문 1~8쪽의 요구, S는 출석 서비스의 추가 요구�
 | S06 | 서버 시간·거리·정확도·신선도·수강 자격, 재측정 | server/location.ts, server/api.ts, web/Capture.tsx | tests/location.test.ts, tests/courses.ts, tests/course-browser.ts | ② 규칙, ④ 자동 테스트 | 05단계 사전 검사 구현 |
 | S07 | 동의·대면 승인·재등록·폐기, 벡터 서버 전용, 임계값 평가 | server/face-routes.ts, web/FacePanel.tsx | tests/face-workflow.ts, tests/course-browser.ts | ② 보관 주기, ④ LFW·권한 | 로컬 구현, 직접 촬영 표본 대기 |
 | S08 | 일회용 챌린지와 중복 요청 제어, 원자적 저장, 결과 재조회 | server/check-in.ts, server/finalize.ts, web/check-in.ts | tests/check-in.ts, tests/course-browser.ts | ② 트랜잭션, ④ 경합·응답 유실 | [로컬 검증](VERIFICATION.md) |
-| S09 | 지각·출석·결석·공결, 종료와 정정, 감사 로그 | 07·08 | 종료 경합·정정 사유·담당자 검사 | ② 변경 이력 | 출석·지각·종료 결석 구현, 정정은 08단계 |
-| S10 | 교수 실시간 집계, 학생 본인 최종 기록 읽기, 모든 클라이언트 직접 쓰기 차단 | web/Dashboard.tsx, firestore.rules, 08·10 | V13·V14 교수 A/B·학생 A/B·비로그인 교차 검사 | ④ 실시간·권한 | 읽기·쓰기 차단 확인, 실시간 미구현 |
+| S09 | 지각·출석·결석·공결, 종료와 정정, 감사 로그 | 07·08 | 종료 경합·정정 사유·담당자 검사 | ② 변경 이력 | server/corrections.ts, tests/check-in.ts에서 정정·권한·원자성 확인 |
+| S10 | 교수 실시간 집계, 학생 본인 최종 기록 읽기, 모든 클라이언트 직접 쓰기 차단 | web/Dashboard.tsx, firestore.rules, 08·10 | V13·V14 교수 A/B·학생 A/B·비로그인 교차 검사 | ④ 실시간·권한 | web/useAttendance.ts, tests/course-browser.ts에서 실시간 갱신·충돌 확인 |
 | S11 | 민감 데이터 제외, 테스트 대역 운영 차단, 모델 장애 시 성공 금지 | .gitignore, tests/, 06·11 | V06·V07, 운영 시작 검사 | ① 한계, ④ 오류 | [부분·보관 설계](DATA.md) |
 | S12 | Adapter, Strategy, Chain of Responsibility, State, Command, Observer, Facade, Template Method | 02·09·12 | 각 패턴 호출 경로·관계·회귀 검사 | ③ 실제 커밋별 비교 | [호출 경로 계획](PATTERNS.md) |

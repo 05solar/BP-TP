@@ -5,6 +5,7 @@
     ] }
   ],
   "fieldOverrides": [
+    { "collectionGroup":"attendance","fieldPath":"studentUid","indexes":[{"order":"ASCENDING","queryScope":"COLLECTION_GROUP"},{"order":"ASCENDING","queryScope":"COLLECTION"},{"order":"DESCENDING","queryScope":"COLLECTION"}] },
     { "collectionGroup": "sessions", "fieldPath": "finalizeState", "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }] },
     { "collectionGroup": "attendanceChallenges", "fieldPath": "purgeAt", "ttl": true, "indexes": [] },
     { "collectionGroup": "attendanceAttempts", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },

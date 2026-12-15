@@ -9,7 +9,7 @@ import { illustration } from './fixtures.ts'
 
 type Challenge = {challengeId:string; nonce:string}
 type Reply = Challenge & {resultCode:string; status:string; requestId:string; code:string}
-export async function verifyCheckIn(base:string,db:Firestore,student:{uid:string;token:string},teacherUid:string) {
+export async function verifyCheckIn(base:string,db:Firestore,student:{uid:string;token:string},teacherUid:string, teacherToken:string, outsiderToken:string) {
   const {uid,token} = student
   const course = db.collection('courses').doc('stage7')
   const member = course.collection('members').doc(uid)
@@ -62,7 +62,39 @@ export async function verifyCheckIn(base:string,db:Firestore,student:{uid:string
   assert.equal(same[0].data.requestId,same[1].data.requestId)
   assert.equal((await submit(form(second))).data.code,'DUPLICATE')
   assert.equal((await submit(form(second),key)).data.code,'KEY_REUSED')
-  await record().update({status:'excused',source:'manual',version:2})
+  const editUrl = path()+'/attendance/'+uid+'/corrections'
+  const correctionKey=randomUUID()
+  const patch={status:'excused',expectedVersion:1,reason:'수업 담당자 확인'}
+  function correct(auth:string,body:object,k:string=randomUUID()) {
+    return fetch(editUrl,{method:'POST',headers:{Authorization:'Bearer '+auth,'Idempotency-Key':k,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  }
+  for (const auth of [token,outsiderToken]) {
+    assert.equal((await correct(auth,patch)).status,403)
+    assert.equal((await fetch(editUrl,{headers:{Authorization:'Bearer '+auth}})).status,403)
+  }
+  assert.equal((await correct(teacherToken,{...patch,reason:' '})).status,400)
+  const runTx=db.runTransaction.bind(db)
+  const auditFailure=mock.method(db,'runTransaction',async (cb:(tx:Transaction)=>Promise<{eventId?:string}>) =>
+    runTx(async tx => { const result=await cb(tx); if(result?.eventId) throw new Error('commit failed'); return result }))
+  try { assert.equal((await correct(teacherToken,patch)).status,503) } finally { auditFailure.mock.restore() }
+  const auditQuery=db.collection('auditLogs').where('recordPath','==',record().path)
+  assert.equal((await auditQuery.get()).size,0)
+  assert.equal((await record().get()).get('version'),1)
+  const response=await correct(teacherToken,patch,correctionKey)
+  assert.equal(response.status,200)
+  assert.equal((await correct(teacherToken,patch,correctionKey)).status,200)
+  assert.equal((await correct(teacherToken,{...patch,reason:'다른 사유'},correctionKey)).status,409)
+  assert.equal((await auditQuery.get()).size,1)
+  const log=(await auditQuery.get()).docs[0]
+  assert.equal(log.get('actorUid'),teacherUid)
+  assert.equal(log.get('before').status,'late')
+  assert.equal(log.get('after').status,'excused')
+  assert.equal(log.get('requestId'),log.id)
+  assert(log.get('createdAt'))
+  const history=await fetch(base+'/api/me/history',{headers:{Authorization:'Bearer '+token}})
+  assert.equal(history.status,200)
+  const safe=await history.json() as {data:{items:Record<string,unknown>[]}}
+  assert.deepEqual(Object.keys(safe.data.items[0]).sort(),['archived','cancelled','corrected','courseId','number','sessionId','status','title','updatedAt','version'].sort())
   assert.equal((await submit(payload,key)).data.status,'late')
   assert.equal((await call('attendance/me','GET')).data.status,'excused')
   assert.equal((await s.collection('attendance').get()).size,1)
@@ -90,6 +122,11 @@ export async function verifyCheckIn(base:string,db:Firestore,student:{uid:string
   assert.equal((await s.get()).get('finalizeState'),'done')
   assert.equal((await s.collection('attendance').where('status','==','absent').get()).size,42)
   assert.equal((await record().get()).get('status'),'excused')
+  const decisions=await Promise.all(['present','absent'].map(status => correct(teacherToken,{...patch,status,expectedVersion:2})))
+  assert.deepEqual(decisions.map(r=>r.status).sort(),[200,409])
+  assert.equal((await auditQuery.get()).size,2)
+  await s.update({status:'cancelled'})
+  assert.equal((await correct(teacherToken,{...patch,expectedVersion:3})).status,409)
 
   // Interleave real emulator operations immediately after preflight or before commit.
   // No test hooks or substitute face engine are exposed by the application.

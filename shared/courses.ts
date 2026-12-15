@@ -3,7 +3,7 @@ export type Course = {
   id: string; title: string; status: CourseStatus; version: number
   summary?: { members: number; sessions: number; records: number; present: number; late: number; absent: number; excused: number }
 }
-export type JoinRequest = { studentUid: string; studentNo: string; displayName: string }
+export type JoinRequest = { excluded?:boolean; studentUid: string; studentNo: string; displayName: string }
 export type Member = JoinRequest & { version: number; status: 'active' | 'inactive' }
 export type PendingCourse = { id: string; title: string }
 export type SessionStatus = 'draft' | 'open' | 'closed' | 'cancelled'

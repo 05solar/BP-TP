@@ -4,6 +4,10 @@
 
 Codex가 기존 얼굴 추론과 위치 검사를 챌린지 발급, 원자적 출석 저장, 결과 복구 및 종료 작업과 연결했다. Firestore의 트랜잭션 재시도와 비동기 TTL 삭제 동작을 확인했다. 만료 여부는 요청 경로에서 검사하고 개인정보가 포함된 사진·좌표 원문은 시도 기록에 저장하지 않는다. [트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions) · [TTL](https://firebase.google.com/docs/firestore/ttl)
 
+## 08단계
+
+Codex가 정정 API와 트랜잭션 테스트, 교수 출석부와 학생 이력 화면을 작성했다. Firestore 리스너의 초기 캐시 응답·서버 응답과 해제 수명을 구분해 연결 상태 및 오류를 표시했다. [Firebase 실시간 구독·해제·오류 처리](https://firebase.google.com/docs/firestore/query-data/listen)
+
 ## 06단계
 
 Codex가 기존 YuNet·SFace 구현을 등록·승인·비교 API와 역할별 화면에 연결하고 테스트를 작성했다. LFW 원본 JPEG와 개발·평가 쌍 파일은 scikit-learn 로더에 명시된 Figshare 사본을 사용했고 세 파일의 SHA-256을 로더와 대조했다. 원본 이미지는 로컬에만 두고 점수와 처리불가 수만 집계했다. [LFW 쌍 로더](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.fetch_lfw_pairs.html) · [파일 출처·체크섬](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/_lfw.py)

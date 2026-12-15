@@ -79,9 +79,11 @@
 | A05 | `POST S/attendance/{uid}/corrections` | 담당 교수, 키 필수, status, reason, expectedVersion | 바뀐 최종 결과, eventId. 감사와 함께 커밋 |
 | A06 | `GET S/attendance/{uid}/corrections` | 담당 교수 | 변경 전후, 사유, 처리 교수 UID·시각·요청 ID 목록 |
 
+08단계에서 A05·A06과 학생 전용 `GET /api/me/history`를 구현했다. 이력 API는 토큰 UID로 저장된 본인 최종 문서만 찾고 수업 제목·보관 여부·회차 번호·취소 여부·최종 상태·정정 여부·버전·변경 시각을 반환한다. 감사 사유는 A06에서만 제공한다. 정정은 발급한 UUID 요청 키와 같은 입력을 재전송하면 동일 감사 이벤트를 반환한다. 다른 입력의 키 재사용은 409, 오래된 expectedVersion도 409다.
+
 07단계에서 A01~A04를 구현했다. 서버는 챌린지를 수강생·회차당 1분에 5개까지 발급한다. 판정 시각은 multipart 본문 수신이 끝난 시각이며 measuredAt은 브라우저 측정 시각의 Unix 밀리초다. 요청 결과의 status는 당시 값이며 A04는 정정까지 반영한 현재 값이다. A03은 24시간 이내 원래 요청의 키로 조회한다.
 
-A02의 metadata는 `{challengeId, nonce, location: {latitude, longitude, accuracyM, measuredAt}}`이다. 실시간 화면은 [읽기 권한 표](DATA.md)에 따라 교수가 한 회차의 attendance 컬렉션, 학생이 각 회차 본인 문서만 구독한다. 학생은 C01 → S01 → A04로 이력을 구성한다. 이 문서의 ID는 API 내부 식별자다.
+A02의 metadata는 `{challengeId, nonce, location: {latitude, longitude, accuracyM, measuredAt}}`이다. 실시간 화면은 [읽기 권한 표](DATA.md)에 따라 교수가 한 회차의 attendance 컬렉션, 학생이 각 회차 본인 문서만 구독한다. 학생은 현재 회차 또는 본인 이력 API가 반환한 회차의 본인 문서만 구독한다. 이 문서의 ID는 API 내부 식별자다.
 
 ### 재전송과 오류
 

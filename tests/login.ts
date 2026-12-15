@@ -92,6 +92,11 @@ export async function verifyBrowser(base: string, student: Credentials, teacher:
     await page.getByText('테스트 수업').click()
     await see('진행 중 · 기록 2건')
     await see('초안')
+    await page.getByLabel('조회 회차').selectOption('draft')
+    assert.equal(await page.getByText('진행 중 · 기록 2건',{exact:true}).count(),0)
+    await page.getByLabel('조회 회차').selectOption('s1')
+    await see('실시간 연결')
+    await see('진행 중 · 기록 2건')
     await go('/teacher/courses/c2')
     await see('접근 권한이 없습니다.')
     await page.route('**/api/me', route => route.fulfill({ status: 401, json: {

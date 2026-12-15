@@ -52,7 +52,7 @@ auditLogs/{eventId}
 | `faceEnrollments/{scopeId}` | courseId, studentUid, enrollmentId, photoBytes, modelVersion, consentVersion, consentedAt, createdAt, expiresAt | 수업당 본인 후보 한 건. 담당 교수만 검토 API로 사진 일시 열람 | 24시간. 승인·거절·취소·철회·비활성·보관 시 삭제. 기존 기준은 교체 승인 때만 변경 |
 | `attendanceChallenges/{challengeId}` | sessionPath, periodId, purgeAt, studentUid, nonceHash, sessionVersion, profileId, issuedAt, expiresAt, consumedAt?, requestId? | 서버가 발급·소모. 해당 학생에게 최초 발급 시에만 nonce 전달 | 60초와 회차 종료 중 이른 시각까지 유효. 만료 24시간 후 삭제 |
 | `attendanceAttempts/{requestId}` | sessionPath, studentUid, challengeId, payloadMac, receivedAt, result, committedAt, expiresAt | 성공·거절 결과 및 중복 확인. 본인은 결과 코드와 본인 결과 버전만 조회 | 확정 후 24시간. 사진·벡터·상세 좌표·nonce 원문 없음 |
-| `commandReceipts/{requestId}` | actorUid, operation, resourcePath, payloadMac, resultVersion, committedAt, expiresAt | 개설·종료·취소·정정 명령의 중복 처리. 원래 호출자의 재요청만 | 24시간 후 삭제. 감사 이력과 분리 |
+| `commandReceipts/{requestId}` | actorUid, operation, resourcePath, payloadMac, resultVersion, committedAt, expiresAt | 개설·종료·취소 명령의 중복 처리. 정정의 영수증은 auditLogs 이벤트에 통합한다. 원래 호출자의 재요청만 | 24시간 후 삭제. 감사 이력과 분리 |
 | `auditLogs/{eventId}` | action, courseId, sessionId?, studentUid?, actorUid, requestId, before, after, reason?, createdAt, expiresAt? | 서버가 추가만 수행. 담당 교수에게 해당 수업 정정 이력만 API 제공 | 정정은 출석 이력과 함께 보관. 다른 사건은 30일. 전후 값은 상태·출처·버전만 |
 
 등록 후보는 서버에서 방향 보정·메타데이터 제거 후 512 KiB 이하 JPEG로 재인코딩해 비공개 문서에 저장한다. 크기·품질을 충족하지 못하면 재촬영한다. 승인 시 **교수가 확인한 동일한 후보**에서 특징을 추출하고 트랜잭션에서 enrollmentId·기한·담당 권한·수강 상태를 재검사해 기준 교체와 후보 삭제를 함께 커밋한다. 거절과 취소도 후보 ID를 대조한다. 승인·거절 이후에는 비식별 처리 결과 코드와 시각만 본인에게 보여주도록 해당 회원 문서에 `lastEnrollmentDecision?`, `decidedAt?`를 둔다. 인증용 사진은 추론 후 폐기한다. 벡터와 사진 필드는 색인에서 제외한다.
@@ -83,4 +83,4 @@ auditLogs/{eventId}
 - 교수는 `teacher === true`, 활성 문서, `C.teacherUid === uid`를 모두 충족해야 한다. 수업 목록은 본인 소유 쿼리만 허용한다. 회원 문서는 단건 조회만, 전체 명단은 API로 조회한다. 담당 회차 출석 컬렉션은 목록 구독 가능하다.
 - 학생용 요약은 서버가 본인 수강 관계를 확인한 뒤 수업 ID·제목·상태, 회차 ID·번호·장소명·반경·정확도 기준·시각·상태·신청 가능 여부만 반환한다. 비활성 회원에게는 이력용 제목·회차 번호·상태·시각만 제공한다. 좌표·다른 UID·명단·사유는 제외한다. [Rules는 문서 단위로 읽기를 허용하고](https://firebase.google.com/docs/firestore/security/rules-fields) [쿼리 결과를 사후 필터링하지 않는다](https://firebase.google.com/docs/firestore/security/rules-query).
 - 명시하지 않은 경로는 전부 거절한다. [Admin SDK는 Rules를 우회](https://firebase.google.com/docs/firestore/security/rules-conditions)하므로 API는 경로를 바꿔 호출해도 동일한 제한을 적용한다. 요청자와 정정 대상 UID를 구분한다.
-- 조회 계획은 서버의 `members`·`joinRequests` 컬렉션 그룹별 studentUid 색인, 담당 교수별 courses(teacherUid, updatedAt), 종료 작업용 sessions(status, endsAt), 정정 이력용 auditLogs(courseId, sessionId, studentUid, createdAt)이다. 실제 인덱스 배포·쿼리 검증은 후속 단계다.
+- 수강 관계 조회에는 members·joinRequests 그룹의 studentUid 색인을, 종료 작업에는 sessions(status, endsAt) 색인을 사용한다. 08단계에서 학생 이력은 attendance 그룹의 studentUid 색인을, 정정 이력은 auditLogs의 recordPath 단일 필드 색인을 사용한다. 실제 인덱스 배포·쿼리 검증은 후속 단계다.
