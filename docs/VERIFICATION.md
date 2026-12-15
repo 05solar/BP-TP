@@ -1,5 +1,40 @@
 # 단계별 검증 기록
 
+## 10단계 통합 검증
+
+검증 대상은 b52fecb이다. 2026-12-15 15:06 KST에 Windows의 개발 인스턴스를 유지한 채 임시 복사본에서 Auth 9299와 Firestore 8280을 사용했다. 원격은 Ubuntu 24.04에서 원본 설정 9099·8080을 사용한다. 양쪽 모두 Node 24.18.0, npm 11.16.0, JDK 21, Firebase CLI 15.40.0 조합이다. 로컬 Chrome은 158.0.8127.109이다. [해당 커밋의 CI 단계와 시각](https://github.com/05solar/BP-TP/actions/runs/49476422270)
+
+| 준비 상태와 동작 | 기대 결과와 확인 항목 | 재현 코드 |
+|---|---|---|
+| 비로그인, 학생 2명, 교수 2명을 생성하고 API 호출 | 누락·손상 토큰 401, 프로필 UID·역할 필드 400, 담당 외 수업 403. 학생은 본인 기록만 조회 | [API 검증](../tests/emulators.ts), [수업 권한](../tests/courses.ts) |
+| 같은 계정으로 클라이언트 SDK에서 Firestore 직접 접근 | 학생은 본인 출석, 담당 교수는 담당 회차 목록을 읽는다. 타인 조회·직접 수정·삭제는 거절되고 기존 기록은 유지된다 | [Rules 검증](../tests/emulators.ts) |
+| 인증 시각·거리·정확도 경계, 회차 전이, 정책 주입, 자격 검사 | 시작·지각 시각 포함, 종료 시각 제외. 반경 경계와 상태별 명령, 정정 사유, 첫 실패 시 검사 종료 | [위치](../tests/location.test.ts), [단위 테스트](../tests/) |
+| 실제 OpenCV YuNet·SFace ONNX 추론 | 빈 배경과 두 얼굴을 거절하고 승인한 도안의 회전본은 일치한다. 승인 전·파일 크기 초과·모델 누락은 각 오류로 종료한다 | [파일·복수 얼굴](../tests/face-input.test.ts), [등록과 비교](../tests/face-workflow.ts) |
+| 비교 오류 분기와 실인물 평가 | 저장 벡터를 반전한 사례는 실제 입력 추론 후 불일치 분기를 확인한다. 실인물 동일·타인 판별 결과는 06단계 LFW 기록에 있다. 이번 CI 입력은 합성 도안이다 | [비교 시나리오](../tests/face-workflow.ts), 아래 06단계 결과 |
+| 동일 키 재전송, 다른 키 동시 제출, 종료·정정 경합 | 출석 1건 유지, 정정 경합 중 한 요청만 반영. 종료 중 제출은 거절되고 종료 작업 재개 후 결석 확정 | [출석 통합](../tests/check-in.ts) |
+| 커밋 직전 오류 주입, 커밋 후 HTTP 응답 폐기 | 실패 시 출석·요청 기록·챌린지 소모가 남지 않고 같은 요청으로 재시도 가능. 정정 실패 시 버전·감사 건수 유지. 응답 유실 후 서버 결과로 복구 | [트랜잭션](../tests/check-in.ts), [결과 조회 화면](../tests/course-browser.ts) |
+| Chrome의 독립 교수·학생 세션에서 신청·승인·인증·정정 | CRUD·새로고침·재로그인 후 데이터 유지. 교수와 학생 화면에 최종 상태 반영. 저장 실패 시 입력 유지. 조회 대기와 빈 목록을 구별 | [로그인](../tests/login.ts), [수업 화면](../tests/course-browser.ts) |
+| Chrome 권한·위치를 제어하고 학생 화면 시계를 종료 뒤로 이동 | 카메라·위치 거절 안내와 허용 후 트랙 종료. 반경 밖과 낮은 정확도 안내. 시간 외에는 인증 시작 버튼이 사라진다. 서버 시간 판정은 별도 경계·경합 테스트에서 확인 | [장치](../tests/browser.ts), [수업 화면](../tests/course-browser.ts) |
+
+15:08 KST에 b52fecb의 Ubuntu Actions 작업이 1분 41초 만에 성공했다. 러너가 v4 액션의 Node 20 런타임 사용을 경고하여 checkout·setup-node·setup-java를 v5로 갱신했다. 최종 커밋의 실행은 [브랜치별 Actions 이력](https://github.com/05solar/BP-TP/actions/workflows/verify.yml?query=branch%3Atest%2F10-verification)에서 확인할 수 있다.
+
+로컬 정적 검사, 단위 12/12, 빌드 및 에뮬레이터·Chrome 통합 명령이 모두 종료 코드 0이었다. 비공개 경로·환경 파일·모델·서비스 계정 예시 네 개가 Git에서 무시됐으며 추적 파일 목록에 해당 모델·사진·키 파일이 없었다.
+
+### 재현과 한계
+
+빈 체크아웃에 Chrome과 JDK를 준비하고 개발 서버가 사용하지 않는 포트에서 아래 순서로 실행한다. 모델 설치 명령은 OpenCV Zoo 고정 리비전 파일의 SHA-256을 확인한다. Firebase CLI와 네이티브 패키지는 lockfile에서 설치한다. 테스트 계정과 비밀번호는 실행마다 생성되며 CI는 demo-bp-tp만 사용한다. [워크플로](../.github/workflows/verify.yml) · [모델 설치 코드](../scripts/models.ts) · [Firestore 에뮬레이터 안내](https://firebase.google.com/docs/emulator-suite/connect_firestore)
+
+```sh
+npm ci
+npm run models
+npm run lint
+npm run face:poc
+npm test
+npm run test:auth
+```
+
+로딩 상태 테스트의 첫 정적 검사에서 ES2023에 없는 Promise.withResolvers가 검출됐다. 같은 응답 지연을 표준 Promise로 구현한 뒤 정적 검사가 통과했다. 실제 스마트폰, 동의한 참여자의 현장 촬영, 운영 Firebase와 JCloud 외부 HTTPS는 이 에뮬레이터 검증의 후속 항목이다.
+
 ## 09단계 전후 회귀
 
 Windows, Node 24.18.0, Auth 9299·Firestore 8280의 별도 에뮬레이터에서 기준 71a3878과 변경 후 ba94177에 각각 npm run test:auth를 실행했다. 두 번 모두 빌드, API·Rules, 모델 추론, 출석·정정 경합, 종료 작업, Chrome 역할별 화면이 종료 코드 0이었다. 변경 후 npm test는 정책 주입과 검사 조기 종료를 포함해 11/11 통과했다. [패턴별 증거](PATTERNS.md)

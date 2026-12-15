@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
-const origin = process.argv.includes('--preview') ? 'http://localhost:4173' : 'http://localhost:5173'
+const origin = process.env.DEVICE_CHECK_ORIGIN ?? (process.argv.includes('--preview') ? 'http://localhost:4173' : 'http://localhost:5173')
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream'] })
 try {
   console.log('Chrome', browser.version(), origin)

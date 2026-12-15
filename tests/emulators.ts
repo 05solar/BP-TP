@@ -104,6 +104,7 @@ try {
 
   await api('/me', '', 401)
   await api('/me', 'invalid.token.value', 401)
+  await api('/me', a.token.split('.').slice(0,2).join('.'), 401)
   await api('/courses/c1', '', 401)
   const publicConfig = await api('/config', '', 200)
   assert.deepEqual(Object.keys(publicConfig).sort(), ['apiKey', 'appId', 'authDomain', 'emulators', 'projectId'])

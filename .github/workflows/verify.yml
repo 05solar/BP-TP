@@ -1,0 +1,25 @@
+name: Attendance verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --global npm@11.16.0
+      - run: npm ci
+      - run: npm run models
+      - run: npm run lint
+      - run: npm run face:poc
+      - run: npm test
+      - run: npm run test:auth

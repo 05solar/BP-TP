@@ -49,6 +49,19 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
     await fill('longitude','-1.5')
   }
   await login(t,teacher,'teacher')
+  await see(t,'테스트 수업')
+  let releaseList!: () => void
+  const listPending = new Promise<void>(resolve => { releaseList = resolve })
+  await t.route('**/api/courses', async route => {
+    await listPending
+    await route.continue()
+  }, {times:1})
+  await button(t,'새로고침')
+  try {
+    await see(t,'불러오는 중…')
+    assert(await t.getByRole('button',{name:'새로고침'}).isDisabled())
+  } finally { releaseList() }
+  await see(t,'테스트 수업')
   await create('삭제용 수업')
   await button(t,'수업 삭제')
   await submit('삭제하기')
@@ -124,6 +137,11 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
   await a.getByText('프로젝트 실습').click()
   await see(a,'미인증')
   await see(a,'인증 시간 내')
+  await a.clock.setFixedTime(new Date(Date.now() + 3600000))
+  await see(a,'인증 시간 외')
+  assert.equal(await a.getByRole('button',{name:'출석 인증 시작'}).count(),0)
+  await a.clock.setFixedTime(new Date())
+  await see(a,'인증 시간 내')
   await button(a,'얼굴 등록')
   await button(a,'카메라 켜기')
   await button(a,'촬영')
@@ -170,6 +188,9 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
   await a.evaluate('window.checkTrack=document.querySelector("video").srcObject.getTracks()[0]')
   await button(a,'현재 위치 측정')
   await a.getByText(/위치 조건 충족/).waitFor()
+  await a.context().setGeolocation({latitude:0,longitude:0,accuracy:5})
+  await button(a,'현재 위치 측정')
+  await a.getByText(/허용 반경 밖/).waitFor()
   await a.context().setGeolocation({latitude:1.5,longitude:-1.5,accuracy:90})
   await button(a,'현재 위치 측정')
   await a.getByText(/위치 정확도가 부족/).waitFor()

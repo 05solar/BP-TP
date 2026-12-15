@@ -2,6 +2,10 @@
 
 2026-12-15 KST 기준. 마감은 오늘 23:59이다. [요구사항](REQUIREMENTS.md) · [선택과 한계](DECISIONS.md) · [실행 결과](VERIFICATION.md) · [출처](ATTRIBUTION.md)
 
+## 10단계 판정
+
+역할별 API와 Firestore Rules, 출석·정정 경합, 실제 모델 오류, 교수·학생 Chrome 화면을 Windows와 Ubuntu에서 검증한다. 외부 HTTPS와 실물 기기 검증은 11단계에 남아 있다. [실행 결과와 재현 명령](VERIFICATION.md) · [10단계 PR](https://github.com/05solar/BP-TP/pull/5)
+
 ## 09단계 판정
 
 기준 71a3878과 변경 후 ba94177에서 같은 Firebase 에뮬레이터·Chrome 회귀 시나리오를 통과했다. 서버 364a8fe와 화면 ba94177에 패턴 8종의 실행 경로를 연결했다. [전후 비교와 한계](PATTERNS.md)

@@ -21,3 +21,10 @@ test('잘못된 이미지, 형식, 픽셀 수와 모델 누락을 구분한다',
     await assert.rejects(extractPhoto(await illustration('a')), {code:'MODEL_UNAVAILABLE'})
   } finally { process.chdir(cwd); await rmdir(empty) }
 })
+
+test('두 얼굴이 있는 합성 입력은 실제 검출기로 거절한다', async () => {
+  const face = await illustration('a')
+  const pair = await sharp({create:{width:1280,height:640,channels:3,background:'white'}})
+    .composite([{input:face,left:0,top:0},{input:face,left:640,top:0}]).png().toBuffer()
+  await assert.rejects(extractPhoto(pair), {code:'FACE_MULTIPLE'})
+})

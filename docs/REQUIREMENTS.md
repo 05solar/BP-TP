@@ -16,15 +16,15 @@ A는 과제 안내문 1~8쪽의 요구, S는 출석 서비스의 추가 요구�
 | A06 | 서비스 규칙 적용 | shared/courses.ts, 05~08 | V16·V17 경계·상태·버전 | ② 규칙, ④ 결과 | 회차·인증·교수 정정 로컬 통과 |
 | A07 | 입력·로그인·로딩·빈 목록·저장 실패 안내 및 거짓 성공 방지 | web/main.tsx, web/CourseDialog.tsx | V03·V14·V18, 오류·재시도 | ④ 실패 화면 | 인증·조회·설정 저장 확인 |
 | A08 | 서로 다른 패턴 8종 이상 실행, 화면·규칙·데이터 책임 분리 | shared/courses.ts, 09 | V16~V18, 실제 호출과 변경 전후 동작 비교 | ③ 목록·문제·선택·대안·참여자·구조도·핵심 코드 위치·장단점·한계 | [09단계 8종 실행 경로·전후 비교 확인](PATTERNS.md) |
-| A09 | 핵심 규칙 자동 테스트, 실제 화면과 권한 확인 | tests/, 05~11 | V02~V06·V11~V15, 이후 통합·실기기 | ④ 조건·기대·결과·실패 | [부분·R01~R08 계획](RULES.md) |
-| A10 | GitHub 개발 이력과 최종 SHA Actions 빌드·핵심 검사 | Git, 10·13 | 커밋·PR·실행 링크 | ⑤ 이력, ④ CI | 로컬 커밋만 |
-| A11 | JCloud 프런트 배포·외부 로그인·저장, 채점 기간 유지 | 11 | 외부 새로고침·이동·로그인·저장 | ④ 배포 URL·기기 | 외부 대기 |
-| A12 | 전체 소스·README·Firebase 설정·Rules·테스트·Actions·채점 안내 및 교수 열람 | README.md, firebase.json, firestore.rules, 11~13 | V11 설치, 이후 타 계정 열람 | ⑤ 저장소와 재현 절차 | 로컬 재현 확인 |
-| A13 | AI·외부 자료 출처, 직접 수정과 검증, 개인/팀별 기여 | docs/ATTRIBUTION.md, 12 | 커밋·기능·검증 매핑 | ⑤ 기여표 | [01~04 기록](ATTRIBUTION.md) |
-| A14 | 5개 장 보고서 PDF 및 8종 패턴 각각 설명 | 12 | PDF 렌더·코드와 근거 대조 | ①~⑤ | 미착수 |
-| A15 | 1~3분 JCloud 시연, 예외·구조 설명 | 12 | 길이·링크 열람·민감정보 확인 | ④ 시연 결과 | 미착수 |
-| A16 | LMS 이름·학번·팀원·GitHub·SHA·배포·로그인·영상·PDF, 팀이면 양쪽 제출 | 13 | 마감 전 제출·첨부 확인 | ⑤ 제출 버전 | 미착수 |
-| A17 | 비밀번호·서버 키 비공개 | .gitignore, 03~13 | V07, 이후 번들·로그·Git 검사 | ② 비밀 분리 | 부분 |
+| A09 | 핵심 규칙 자동 테스트, 실제 화면과 권한 확인 | tests/, 05~11 | V02~V06·V11~V15, 이후 통합·실기기 | ④ 조건·기대·결과·실패 | [10단계 자동·Chrome·권한 결과](VERIFICATION.md) |
+| A10 | GitHub 개발 이력과 최종 SHA Actions 빌드·핵심 검사 | Git, 10·13 | 커밋·PR·실행 링크 | ⑤ 이력, ④ CI | [10단계 브랜치 CI](https://github.com/05solar/BP-TP/actions/runs/49476422270), 제출 SHA는 13단계 |
+| A11 | JCloud 프런트 배포·외부 로그인·저장, 채점 기간 유지 | 11 | 외부 새로고침·이동·로그인·저장 | ④ 배포 URL·기기 | 11단계 JCloud 배포 URL·실기기 검증 대기 |
+| A12 | 전체 소스·README·Firebase 설정·Rules·테스트·Actions·채점 안내 및 교수 열람 | README.md, firebase.json, firestore.rules, 11~13 | V11 설치, 이후 타 계정 열람 | ⑤ 저장소와 재현 절차 | [워크플로와 설치·재현](VERIFICATION.md), 교수 계정 열람은 제출 전 확인 |
+| A13 | AI·외부 자료 출처, 직접 수정과 검증, 개인/팀별 기여 | docs/ATTRIBUTION.md, 12 | 커밋·기능·검증 매핑 | ⑤ 기여표 | [출처·기여 기록](ATTRIBUTION.md), 최종 기여표는 12단계 |
+| A14 | 5개 장 보고서 PDF 및 8종 패턴 각각 설명 | 12 | PDF 렌더·코드와 근거 대조 | ①~⑤ | 12단계 PDF 생성·렌더 확인 대기 |
+| A15 | 1~3분 JCloud 시연, 예외·구조 설명 | 12 | 길이·링크 열람·민감정보 확인 | ④ 시연 결과 | 외부 배포 후 12단계 시연 녹화 대기 |
+| A16 | LMS 이름·학번·팀원·GitHub·SHA·배포·로그인·영상·PDF, 팀이면 양쪽 제출 | 13 | 마감 전 제출·첨부 확인 | ⑤ 제출 버전 | 제출자 확인 및 13단계 LMS 제출 대기 |
+| A17 | 비밀번호·서버 키 비공개 | .gitignore, 03~13 | V07, 이후 번들·로그·Git 검사 | ② 비밀 분리 | V07 및 10단계에서 비공개 파일 무시·추적 제외, 임시 계정 생성 확인. 운영 비밀 검사는 배포 대기 |
 
 ## 출석 서비스
 
@@ -41,4 +41,4 @@ A는 과제 안내문 1~8쪽의 요구, S는 출석 서비스의 추가 요구�
 | S09 | 지각·출석·결석·공결, 종료와 정정, 감사 로그 | 07·08 | 종료 경합·정정 사유·담당자 검사 | ② 변경 이력 | server/corrections.ts, tests/check-in.ts에서 정정·권한·원자성 확인 |
 | S10 | 교수 실시간 집계, 학생 본인 최종 기록 읽기, 모든 클라이언트 직접 쓰기 차단 | web/Dashboard.tsx, firestore.rules, 08·10 | V13·V14 교수 A/B·학생 A/B·비로그인 교차 검사 | ④ 실시간·권한 | web/useAttendance.ts, tests/course-browser.ts에서 실시간 갱신·충돌 확인 |
 | S11 | 민감 데이터 제외, 테스트 대역 운영 차단, 모델 장애 시 성공 금지 | .gitignore, tests/, 06·11 | V06·V07, 운영 시작 검사 | ① 한계, ④ 오류 | [부분·보관 설계](DATA.md) |
-| S12 | Adapter, Strategy, Chain of Responsibility, State, Command, Observer, Facade, Template Method | 02·09·12 | 각 패턴 호출 경로·관계·회귀 검사 | ③ 실제 커밋별 비교 | [호출 경로 계획](PATTERNS.md) |
+| S12 | Adapter, Strategy, Chain of Responsibility, State, Command, Observer, Facade, Template Method | 02·09·12 | 각 패턴 호출 경로·관계·회귀 검사 | ③ 실제 커밋별 비교 | [09단계 호출 경로와 회귀 결과](PATTERNS.md) |
