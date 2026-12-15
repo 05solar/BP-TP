@@ -14,6 +14,6 @@ export async function faceFetch(user: User, path: string, body?: FormData) {
 export async function submitPhoto(user: User, path: string, photo: string, enrollment: boolean) {
   const body = new FormData()
   body.set('photo', await (await fetch(photo)).blob(), 'camera.jpg')
-  if (enrollment) { body.set('consent','true'); body.set('consentVersion','1') }
+  if (enrollment) { body.set('consent','true'); body.set('consentVersion','2') }
   await faceFetch(user,path,body)
 }

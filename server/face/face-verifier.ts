@@ -16,11 +16,11 @@ export function readyFaceModels() {
 }
 
 export interface FaceVerifier {
-  describe(bytes:Buffer, enrollment?:boolean):Promise<{ embedding:number[]; photoBytes:Buffer | undefined }>
+  describe(bytes:Buffer):Promise<{ embedding:number[] }>
   matches(reference:number[], observed:number[]):boolean
 }
 
-async function describe(bytes: Buffer, enrollment = false) {
+async function describe(bytes: Buffer) {
   const decode = () => new ApiFailure(422, 'DECODE_FAILED', '사진을 읽을 수 없습니다.')
   if (!bytes.length) throw decode()
   if (bytes.length > photoLimit) throw photoTooLarge()
@@ -28,10 +28,9 @@ async function describe(bytes: Buffer, enrollment = false) {
   if (!['png','jpeg'].includes(meta.format)) throw new ApiFailure(415, 'INVALID_FORMAT', 'JPEG 또는 PNG 사진을 사용하세요.')
   if (meta.width * meta.height > 16000000) throw new ApiFailure(413, 'PIXEL_LIMIT', '사진 해상도가 너무 큽니다.')
   if ((meta.pages ?? 1) !== 1) throw decode()
-  // Strip metadata and bound the image kept for review. Both paths infer on the same encoding.
+  // Registration and check-in infer on the same bounded, metadata-free encoding.
   const photo = await sharp(bytes).autoOrient().resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: 82 }).toBuffer().catch(() => { throw decode() })
-  if (enrollment && photo.length > 900000) throw photoTooLarge()
   const result = await readyFaceModels().then(e => e.extract(photo)).catch(() => {
     throw new ApiFailure(503, 'MODEL_UNAVAILABLE', '얼굴 모델을 사용할 수 없습니다.')
   })
@@ -40,7 +39,7 @@ async function describe(bytes: Buffer, enrollment = false) {
   if (!result.vector || (result.score ?? 0) < 0.8 || (result.faceSize ?? 0) < 64 || Math.min(meta.width,meta.height) < 112) {
     throw new ApiFailure(422, 'FACE_QUALITY', '밝은 곳에서 얼굴을 가까이 두고 다시 촬영하세요.')
   }
-  return { embedding: Array.from(result.vector), photoBytes: enrollment ? photo : undefined }
+  return { embedding: Array.from(result.vector) }
 }
 
 export const faceVerifier:FaceVerifier = {

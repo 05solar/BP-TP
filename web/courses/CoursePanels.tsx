@@ -147,8 +147,8 @@ export function Sessions({ course, rows, teacher, open, user, reload }: Controls
           {selected === s.id ? '점검 닫기' : '촬영·위치 점검'}</button>
       </div>}
       {s.result === '미인증' && inWindow(s,now) && <>
-        {checking === s.id && <Capture user={user} path={path + '/' + s.id} attendance onSaved={reload} />}
-        {selected === s.id && <Capture user={user} path={path + '/' + s.id} />}
+        {checking === s.id && <Capture user={user} path={path + '/' + s.id} maxAccuracyM={s.maxAccuracyM} attendance onSaved={reload} />}
+        {selected === s.id && <Capture user={user} path={path + '/' + s.id} maxAccuracyM={s.maxAccuracyM} />}
       </>}
     </article>)}
   </>

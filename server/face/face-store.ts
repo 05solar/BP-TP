@@ -10,7 +10,7 @@ export function faceRefs(course: DocumentReference, uid: string) {
 }
 
 export async function purgeExpiredFaces(db: Firestore) {
-  for (const name of ['faceEnrollments', 'faceProfiles']) {
+  for (const name of ['faceEnrollments', 'faceProfiles','personalFaceProfiles']) {
     for (;;) {
       const expired = await db.collection(name).where('expiresAt', '<=', Timestamp.now()).limit(100).select().get()
       if (expired.empty) break

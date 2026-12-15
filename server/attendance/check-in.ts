@@ -8,7 +8,6 @@ import { AttendanceWorkflow } from './attendance-workflow.ts'
 import { checkEligibility, reject, type Outcome } from './check-in-rules.ts'
 import { autoAttendancePolicy, decideAttendance } from './attendance-policy.ts'
 import { faceVerifier } from '../face/face-verifier.ts'
-import { faceRefs } from '../face/face-store.ts'
 import { readMultipart, withFaceSlot } from '../face/face-input.ts'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -26,7 +25,7 @@ function requestId(session:DocumentReference,uid:string,key:unknown) {
 async function context(tx:Transaction,s:DocumentReference,uid:string) {
   const c = s.parent.parent!
   const [course,session,member,row,profile,record] = await tx.getAll(c,s,c.collection('members').doc(uid),
-    s.collection('roster').doc(uid),faceRefs(c,uid).profile,s.collection('attendance').doc(uid))
+    s.collection('roster').doc(uid),s.firestore.collection('personalFaceProfiles').doc(uid),s.collection('attendance').doc(uid))
   return { course,session,member,row,profile,record }
 }
 export async function issueChallenge(s:DocumentReference,uid:string) {
@@ -139,7 +138,7 @@ export class AutoCheckInWorkflow extends AttendanceWorkflow<CheckInInput,Evidenc
       const face = await withFaceSlot(this.account.uid,() => faceVerifier.describe(input.bytes))
       const matched = faceVerifier.matches(pre.embedding,face.embedding)
       return {inference:matched ? {http:201,resultCode:'OK',message:'출석이 확정됐습니다.'}
-        : reject('FACE_MISMATCH',422,'승인 얼굴과 일치하지 않습니다. 다시 촬영하세요.')}
+        : reject('FACE_MISMATCH',422,'내 프로필에 등록한 얼굴과 일치하지 않아요. 정면을 보고 다시 촬영하세요.')}
     } catch (e) {
       if (!(e instanceof ApiFailure) || e.status >= 500 || e.status === 429) throw e
       return {inference:reject(e.code,e.status,e.message)}

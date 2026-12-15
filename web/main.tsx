@@ -9,6 +9,7 @@ import { studentNoPattern, validName, type Account } from '../shared/account'
 import { api, connect, message, type Client } from './auth/firebase'
 import { DeviceCheck } from './devices/DeviceCheck'
 import { Dashboard } from './courses/Dashboard'
+import { FacePanel } from './face/FacePanel'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './style.css'
 import './auth/account.css'
@@ -91,7 +92,10 @@ function ProfileForm({ user, account, auth }: { user: User; account: Account; au
       await api('/me/profile', user, {
         displayName, ...(profile ? { expectedVersion: profile.version } : role === 'student' && { studentNo }),
       })
-      if (user === auth.currentUser) location.replace('/' + role)
+      if (user === auth.currentUser) {
+        if (!profile && role === 'student') { location.replace('/profile?registered=1#face'); return }
+        location.replace('/' + role)
+      }
     } catch (cause) {
       setError(message(cause))
       setBusy(false)
@@ -112,6 +116,7 @@ function ProfileForm({ user, account, auth }: { user: User; account: Account; au
       <button className="primary" disabled={busy}>{busy ? '저장 중…' : '저장하기'}</button>
       {profile && <p className="change-mode"><a href={'/' + role}>내 수업으로 돌아가기</a></p>}
     </form>
+    {role === 'student' && profile && <FacePanel user={user} />}
   </main>
 }
 

@@ -6,14 +6,15 @@ export type Challenge = {challengeId:string;nonce:string;expiresAt:string}
 const keyName = (path:string,user:User) => 'check-in:' + user.uid + ':' + path
 const labels:Record<string,string> = {present:'출석',late:'지각',absent:'결석',excused:'공결'}
 
-async function submitAttendance(path:string,user:User,challenge:Challenge,photo:string) {
-  const pos = await locationCheck()
+async function submitAttendance(path:string,user:User,challenge:Challenge,photo:string,maxAccuracyM?:number) {
+  const token = await user.getIdToken()
+  const bytes = await (await fetch(photo)).blob()
+  const pos = await locationCheck(maxAccuracyM)
   const {latitude,longitude,accuracy} = pos.coords
   const form = new FormData()
   form.set('metadata',JSON.stringify({challengeId:challenge.challengeId,nonce:challenge.nonce,
     location:{latitude,longitude,accuracyM:accuracy,measuredAt:pos.timestamp}}))
-  form.set('photo',await (await fetch(photo)).blob(),'camera.jpg')
-  const token = await user.getIdToken()
+  form.set('photo',bytes,'camera.jpg')
   const key = crypto.randomUUID()
   sessionStorage.setItem(keyName(path,user),key)
   try {

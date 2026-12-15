@@ -166,7 +166,7 @@ try {
     await denied(setDoc(doc(store, 'users/' + a.uid), { role: 'teacher' }))
     await denied(setDoc(doc(store, member), { status: 'active' }))
     await denied(setDoc(doc(store, c), { teacherUid: other.uid }))
-    for (const path of ['teacherAccess/' + t.uid, 'faceProfiles/test', 'faceEnrollments/test',
+    for (const path of ['teacherAccess/' + t.uid, 'faceProfiles/test', 'personalFaceProfiles/'+a.uid, 'faceEnrollments/test',
       'serverSecrets/checkInMac', 'attendanceChallenges/test', 'attendanceAttempts/test', 'auditLogs/test', 'commandReceipts/test',
       s + '/roster/' + a.uid]) {
       await denied(read(store, path))
@@ -176,7 +176,7 @@ try {
   assert.equal((await db.doc(own).get()).get('status'), 'present')
   console.log('Rules OK: anonymous, student A/B, teacher A/B, private paths and write denial')
 
-  await verifyFaces(base,db,a.token,b.token,t.token,other.token,a.uid)
+  await verifyFaces(base,db,a.token,b.token,t.token,a.uid)
   await verifyCourses(base, db, a, b, t, other)
   await verifyCheckIn(base,db,await register('checkInStudent'),other.uid,other.token,t.token)
   const event=(await db.collection('auditLogs').where('action','==','correct').limit(1).get()).docs[0]

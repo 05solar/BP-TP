@@ -15,6 +15,8 @@ export function distanceM(lat: number, lon: number, targetLat: number, targetLon
 
 export function validateLocation(s: Session, input: Record<string,unknown>, received: number) {
   const { latitude, longitude, accuracy, timestamp } = input
+  if (!finite(s.latitude,-90,90) || !finite(s.longitude,-180,180) ||
+      !finite(s.radiusM,1,500) || !finite(s.maxAccuracyM,1,100)) return {code:'LOCATION_NOT_CONFIGURED'}
   if (!finite(latitude,-90,90) || !finite(longitude,-180,180) ||
       !finite(accuracy,0,Number.MAX_VALUE) || !finite(timestamp,0,Number.MAX_SAFE_INTEGER)) return { code: 'INVALID_LOCATION' }
   const start = Date.parse(s.startsAt), late = Date.parse(s.lateAt), end = Date.parse(s.endsAt)

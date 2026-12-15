@@ -14,7 +14,7 @@ import { changeDraft, sessionCommand, newSession } from './courses/sessions.ts'
 import { AutoCheckInWorkflow, issueChallenge, myAttempt, myAttendance } from './attendance/check-in.ts'
 import { ManualCorrectionWorkflow, correctionHistory, studentHistory } from './attendance/corrections.ts'
 import { finalizeSession } from './attendance/finalize.ts'
-import { faceRoute } from './face/face-routes.ts'
+import { personalFace } from './face/face-routes.ts'
 import { evaluateLocation } from './attendance/location.ts'
 import { only, sessionFrom } from './courses/courses.ts'
 
@@ -41,8 +41,13 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
   const path = req.url ?? ''
   const method = req.method
   const courseRoute = path === '/api/courses' || path.startsWith('/api/courses/')
-  if (!courseRoute && !['/api/me/profile', '/api/me/history', '/api/health', '/api/config', '/api/me'].includes(path)) throw missing()
-  if (!courseRoute && method !== (path === '/api/me/profile' ? 'PUT' : 'GET')) {
+  const faceMethods = path === '/api/me/face' ? ['GET','POST','DELETE'] : path === '/api/me/face/compare' ? ['POST'] : null
+  if (faceMethods && !faceMethods.includes(method ?? '')) {
+    res.setHeader('Allow',faceMethods.join(', '))
+    throw new ApiFailure(405,'METHOD_NOT_ALLOWED','허용되지 않는 요청입니다.')
+  }
+  if (!courseRoute && !faceMethods && !['/api/me/profile', '/api/me/history', '/api/health', '/api/config', '/api/me'].includes(path)) throw missing()
+  if (!courseRoute && !faceMethods && method !== (path === '/api/me/profile' ? 'PUT' : 'GET')) {
     res.setHeader('Allow', path === '/api/me/profile' ? 'PUT' : 'GET')
     throw new ApiFailure(405, 'METHOD_NOT_ALLOWED', '허용되지 않는 요청입니다.')
   }
@@ -59,6 +64,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     return { data }
   }
   if (!account.profile) throw new ApiFailure(403, 'PROFILE_REQUIRED', '먼저 프로필을 등록해 주세요.')
+  if (faceMethods) return personalFace(req,services.db,account,path)
   if (path === '/api/me/history') return {data:await studentHistory(services.db,account)}
   const parts = path.split('/').slice(3)
   const correction = parts.length === 6 && parts[1] === 'sessions' && parts[3] === 'attendance' && parts[5] === 'corrections'
@@ -92,7 +98,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     }
     throw missing()
   }
-  if (kind === 'face') return faceRoute(req, res, ref, account, parts.slice(2), () => readBody(req))
+  if (kind === 'face') throw missing()
   if (method === 'GET') {
     if (!kind) return { data: await courseFor(ref, account) }
     if (kind === 'sessions' && !action) {

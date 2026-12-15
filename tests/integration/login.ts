@@ -60,6 +60,8 @@ export async function verifyBrowser(base: string, student: Credentials, teacher:
     await see('학번은 숫자 4~20자리로 입력해 주세요.')
     await page.locator('#studentNo').fill('20260002')
     await click('저장하기')
+    await page.getByRole('button',{name:'얼굴 등록',exact:true}).waitFor()
+    await page.getByRole('link',{name:'내 수업으로 돌아가기'}).click()
     await at('/student')
     await see('수강 중인 수업이 없어요.')
     await page.reload()

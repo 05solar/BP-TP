@@ -3,7 +3,7 @@ import { ApiFailure, invalid } from '../auth/accounts.ts'
 import { faceVerifier, photoLimit, photoTooLarge } from './face-verifier.ts'
 export { modelVersion, preprocessingVersion, threshold } from './face-verifier.ts'
 export const extractPhoto = faceVerifier.describe
-export const consentVersion = '1'
+export const consentVersion = '2'
 let running = 0
 const attempts = new Map<string, { start: number; count: number }>()
 
@@ -51,6 +51,6 @@ export async function extractUpload(req: IncomingMessage, uid: string, enrollmen
     if (!(file instanceof File)) throw invalid()
     if (file.size > photoLimit) throw photoTooLarge()
     const bytes = Buffer.from(await file.arrayBuffer())
-    return await extractPhoto(bytes,enrollment)
+    return await extractPhoto(bytes)
   })
 }

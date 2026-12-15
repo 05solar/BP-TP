@@ -87,6 +87,22 @@
 .correction-form { display: grid; gap: .6rem; max-width: 32rem; }
 .correction-form label { display: grid; gap: .3rem; }
 .correction-form textarea, .correction-form select { font: inherit; padding: .5rem; }
+.profile-layout { display: grid; gap: 20px; margin-inline: auto }
+.profile-face { padding: 22px; scroll-margin-top: 16px }
+.profile-face > p { margin-block: 10px 16px }
+.profile-face .actions, .capture-panel .actions { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 0 }
+.profile-face button, .capture-panel button { min-height:44px; border-radius:10px; padding:9px 14px }
+.profile-face .secondary { background:#edf2fa; color:#314873 }
+.capture-panel > label { display:flex; align-items:flex-start; gap:10px; line-height:1.6 }
+.capture-panel > label input { flex:none; margin-top:5px }
+.capture-panel .capture-feedback { margin:12px 0 0; padding:10px 12px; border-radius:8px; background:white; overflow-wrap:anywhere }
+.capture-panel .capture-feedback[role=alert] { background:#fff0ed; color:#8b312a }
+.profile-face .capture-panel img, .profile-face .capture-panel video { max-width:100%; height:auto }
+.courses .back { display:inline-flex; align-items:center; margin:12px 16px 0 0; min-height:44px }
+@media(max-width:480px) {
+  .profile-layout { display:grid; gap:16px }
+  .profile-face .actions > button, .capture-panel .actions > button { flex:1 1 125px }
+}
 
 .history-card { margin: 0 0 18px; background: white; border: 1px solid #dce5f0; border-radius: 18px; overflow: hidden }
 .courses .history-toggle {

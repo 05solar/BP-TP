@@ -35,7 +35,7 @@ function SessionFields({ spec }: { spec: DialogSpec }) {
       const { coords } = await locationCheck()
       setLatitude(String(coords.latitude))
       setLongitude(String(coords.longitude))
-      setHint('현재 위치를 입력했어요. 좌표를 확인한 후 저장해 주세요.')
+      setHint('현재 위치를 입력했어요. 측정 오차는 약 '+Math.ceil(coords.accuracy)+'m입니다. 지정할 장소와 일치하는지 확인하세요.')
     } catch (error) {
       setHint(error instanceof Error ? error.message : '직접 좌표를 입력해 주세요.')
     } finally { setLocating(false) }

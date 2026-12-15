@@ -16,6 +16,7 @@ test('동일 좌표, 거리 단위, 반경 양쪽과 정확히 경계',()=>{
     assert.equal(evaluateLocation({...s,radiusM:distance+delta},p,t).code,code)
 })
 test('좌표·정확도·시각의 형식과 경계',()=>{
+  assert.equal(evaluateLocation({...s,latitude:undefined},point,t).code,'LOCATION_NOT_CONFIGURED')
   for(const bad of [{latitude:91},{longitude:-181},{accuracy:-1},{accuracy:NaN},
     {latitude:Infinity},{longitude:'0'},{timestamp:null}])
     assert.equal(evaluateLocation(s,{...point,...bad},t).code,'INVALID_LOCATION')

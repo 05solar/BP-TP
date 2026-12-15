@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { mock } from 'node:test'
 import { Timestamp, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import { extractPhoto, modelVersion, preprocessingVersion } from '../../server/face/face-input.ts'
-import { faceRefs } from '../../server/face/face-store.ts'
 import { closeDueSessions, finalizeSession } from '../../server/attendance/finalize.ts'
 import { illustration } from '../face/fixtures.ts'
 
@@ -13,15 +12,15 @@ export async function verifyCheckIn(base:string,db:Firestore,student:{uid:string
   const {uid,token} = student
   const course = db.collection('courses').doc('stage7')
   const member = course.collection('members').doc(uid)
-  const profile = faceRefs(course,uid).profile
+  const profile = db.doc('personalFaceProfiles/'+uid)
   const bytes = await illustration('a')
   const {embedding} = await extractPhoto(bytes)
   const stamp = (offset:number) => Timestamp.fromMillis(Date.now()+offset)
   await course.set({status:'active',teacherUid,title:'인증 테스트'})
   await member.set({status:'active',studentUid:uid,periodId:'p'})
   await member.collection('periods').doc('p').set({startedAt:stamp(-120000)})
-  await profile.set({embedding,modelVersion,preprocessingVersion,profileId:'face1',periodId:'p',dimension:128,
-    courseId:course.id,studentUid:uid,expiresAt:stamp(1000000)})
+  await profile.set({embedding,modelVersion,preprocessingVersion,profileId:'face1',dimension:128,
+    studentUid:uid,expiresAt:stamp(1000000)})
   async function session(id:string) {
     const s = course.collection('sessions').doc(id)
     await s.set({number:1,status:'open',version:2,startsAt:stamp(-100000),lateAt:stamp(-1000),endsAt:stamp(600000),
