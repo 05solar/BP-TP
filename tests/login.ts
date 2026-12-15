@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { promisify } from 'node:util'
+import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
@@ -7,10 +10,13 @@ import { verifyCourseUI } from './course-browser.ts'
 type Credentials = { email: string; password: string }
 
 export async function verifyBrowser(base: string, student: Credentials, teacher: Credentials) {
-  const web = await preview({ preview: { port: 4193, host: '127.0.0.1', proxy: { '/api': base } } })
+  const web = await preview({ preview: { port: 4193, strictPort: true, host: '127.0.0.1', proxy: { '/api': base } } })
   const origin = 'http://127.0.0.1:4193'
   const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream'] })
   try {
+    await mkdir('.private', {recursive:true})
+    const devices = await promisify(execFile)(process.execPath, ['tests/browser.ts'], {env:{...process.env,DEVICE_CHECK_ORIGIN:origin}})
+    console.log(devices.stdout.trim())
     const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
     const errors: string[] = []
     page.on('pageerror', err => errors.push(err.name))
