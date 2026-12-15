@@ -1,7 +1,0 @@
-// 01단계 로컬 기동 점검 전용
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents/{document=**} {
-    allow read, write: if false;
-  }
-}

@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function self(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function teacher() {
+      return request.auth != null
+        && request.auth.token.get('teacher', false) == true
+        && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.active == true;
+    }
+    function owns(courseId) {
+      return teacher()
+        && get(/databases/$(database)/documents/courses/$(courseId)).data.teacherUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if self(uid);
+    }
+    match /courses/{courseId} {
+      allow read: if teacher() && resource.data.teacherUid == request.auth.uid;
+      match /members/{uid} {
+        allow get: if owns(courseId);
+      }
+      match /sessions/{sessionId} {
+        allow read: if owns(courseId);
+        match /attendance/{studentUid} {
+          allow get: if (self(studentUid) && (resource == null || resource.data.studentUid == studentUid)) || owns(courseId);
+          allow list: if owns(courseId);
+        }
+      }
+    }
+
+    // 프로필 및 최종 출석 변경, 서버 전용 경로는 Admin API에서만 처리한다.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
