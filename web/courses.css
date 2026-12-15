@@ -80,3 +80,10 @@
 .capture-panel { margin-top: 12px; background: #f3f7fd; padding: 14px; border-radius: 12px }
 .capture-panel p { font-size: 14px; line-height: 1.6 }
 .capture-panel video, .capture-panel img { max-width: 100%; max-height: 320px; border-radius: 10px; margin-top: 8px }
+.attendance-table { overflow-x: auto; margin-block: 1rem; }
+.attendance-table table { border-collapse: collapse; width: 100%; text-align: left; }
+.attendance-table th, .attendance-table td { padding: .65rem; border-bottom: 1px solid #dce2eb; }
+.attendance-table caption { text-align: left; font-weight: 700; }
+.correction-form { display: grid; gap: .6rem; max-width: 32rem; }
+.correction-form label { display: grid; gap: .3rem; }
+.correction-form textarea, .correction-form select { font: inherit; padding: .5rem; }
