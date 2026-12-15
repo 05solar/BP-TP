@@ -16,6 +16,8 @@
 
 ## 계정과 수업
 
+05단계 사전 점검은 학생이 `POST /api/courses/{courseId}/sessions/{sessionId}/location-check`로 latitude, longitude, accuracy(m), timestamp(유닉스 밀리초)를 보낸다. 응답 data의 code는 OK, WINDOW_CLOSED, INVALID_LOCATION, LOCATION_STALE, LOCATION_INACCURATE, OUT_OF_RANGE 중 하나다. 거리 계산이 가능하면 distance(m), 통과하면 timeStatus(present/late)를 포함한다. 출석 문서 생성은 07단계에서 처리한다.
+
 | ID | 메서드·경로 | 대상·입력 | 결과 |
 |---|---|---|---|
 | P01 | `GET /me` | 로그인 사용자 | uid, role, profile 또는 null. role은 서버에서 계산 |

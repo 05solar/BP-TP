@@ -1,5 +1,9 @@
 # 자료 활용과 작성 범위
 
+## 05단계
+
+OpenAI Codex가 촬영 UI, 위치 점검 API, Haversine 계산 및 테스트를 작성했다. 트랙 종료 수명과 측정 시각 단위는 MDN 설명을 참고했다. [MediaStreamTrack.stop](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/stop) · [GeolocationPosition.timestamp](https://developer.mozilla.org/en-US/docs/Web/API/GeolocationPosition/timestamp)
+
 ## 04단계
 
 OpenAI Codex가 기존 인증 API와 대시보드를 확장해 수업·수강 신청·명단·회차 관리, 상태별 규칙, 충돌 안내, 통계 및 테스트를 작성했다. 새 패키지는 추가하지 않았다. [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions)과 [하위 컬렉션 삭제 동작](https://firebase.google.com/docs/firestore/manage-data/delete-data)을 확인해 읽기 후 쓰기 순서와 의존 자료 확인을 반영했다. [위치 요청 API](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition)를 교수 장소 지정에도 사용했다. V16~V19에 에뮬레이터·Chrome 결과를 구분해 기록했다.
