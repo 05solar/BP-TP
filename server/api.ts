@@ -10,6 +10,7 @@ import {
 } from './courses.ts'
 import { changeSession, newSession } from './sessions.ts'
 import { checkIn, issueChallenge, myAttempt, myAttendance } from './check-in.ts'
+import { corrections, studentHistory } from './corrections.ts'
 import { finalizeSession } from './finalize.ts'
 import { faceRoute } from './face-routes.ts'
 import { evaluateLocation } from './location.ts'
@@ -38,7 +39,7 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
   const path = req.url ?? ''
   const method = req.method
   const courseRoute = path === '/api/courses' || path.startsWith('/api/courses/')
-  if (!courseRoute && !['/api/me/profile', '/api/health', '/api/config', '/api/me'].includes(path)) throw missing()
+  if (!courseRoute && !['/api/me/profile', '/api/me/history', '/api/health', '/api/config', '/api/me'].includes(path)) throw missing()
   if (!courseRoute && method !== (path === '/api/me/profile' ? 'PUT' : 'GET')) {
     res.setHeader('Allow', path === '/api/me/profile' ? 'PUT' : 'GET')
     throw new ApiFailure(405, 'METHOD_NOT_ALLOWED', '허용되지 않는 요청입니다.')
@@ -56,8 +57,10 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     return { data }
   }
   if (!account.profile) throw new ApiFailure(403, 'PROFILE_REQUIRED', '먼저 프로필을 등록해 주세요.')
+  if (path === '/api/me/history') return {data:await studentHistory(services.db,account)}
   const parts = path.split('/').slice(3)
-  if (parts.length > (parts[1] === 'face' || (['attempts','attendance'].includes(parts[3]) && parts[4] === 'me') ? 5 : 4) || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
+  const correction = parts.length === 6 && parts[1] === 'sessions' && parts[3] === 'attendance' && parts[5] === 'corrections'
+  if (parts.length > (correction ? 6 : parts[1] === 'face' || (['attempts','attendance'].includes(parts[3]) && parts[4] === 'me') ? 5 : 4) || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
   const [id, kind, target, action] = parts
   const created = (data: unknown) => { res.statusCode = 201; return { data } }
   if (!id) {
@@ -66,6 +69,12 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
     throw missing()
   }
   const ref = services.db.collection('courses').doc(id)
+  if (correction) {
+    if (method !== 'POST' && method !== 'GET') throw missing()
+    teacherOnly(account)
+    return { data:await corrections(ref.collection('sessions').doc(target),parts[4],account,
+      method === 'POST' ? await readBody(req) : undefined,req.headers['idempotency-key']) }
+  }
   if (kind === 'sessions' && target && ['challenges','check-ins','attempts','attendance'].includes(action)) {
     if (account.role !== 'student') throw forbidden()
     const s = ref.collection('sessions').doc(target)
@@ -96,9 +105,13 @@ async function route(req: IncomingMessage, res: ServerResponse, services?: Servi
       if (!snapshot.exists) throw missing()
       if (!snapshot.get('openJobId')) return { data: list([]) }
       const docs = await session.collection('roster').where('openJobId', '==', snapshot.get('openJobId')).get()
-      return { data: list(docs.docs.map(d => ({
-        studentUid: d.id, studentNo: d.get('studentNo'), displayName: d.get('displayName'),
-      }))) }
+      const people = await Promise.all(docs.docs.map(async d => {
+        const period = d.get('periodId') && await ref.collection('members').doc(d.id).collection('periods').doc(d.get('periodId')).get()
+        const endedAt = period?.get('endedAt')?.toMillis()
+        return {studentUid:d.id,studentNo:d.get('studentNo'),displayName:d.get('displayName'),
+          excluded:typeof endedAt === 'number' && endedAt < snapshot.get('endsAt').toMillis()}
+      }))
+      return {data:list(people)}
     }
     throw missing()
   }

@@ -7,7 +7,7 @@ import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app'
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword } from 'firebase/auth'
 import {
   collection, getFirestore, connectFirestoreEmulator, doc, getDocFromServer, getDocsFromServer,
-  setDoc, deleteDoc, query, where, setLogLevel, terminate,
+  setDoc, updateDoc, deleteDoc, query, where, setLogLevel, terminate,
 } from 'firebase/firestore'
 import { createApi } from '../server/api.ts'
 import { connectAdmin } from '../server/firebase.ts'
@@ -159,6 +159,7 @@ try {
   const mine = query(collection(t.store, 'courses'), where('teacherUid', '==', t.uid))
   assert.equal((await getDocsFromServer(mine)).size, 1)
   for (const store of [anon, a.store, b.store, t.store, other.store]) {
+    await denied(deleteDoc(doc(store,'auditLogs/test')))
     await denied(setDoc(doc(store, own), { status: 'absent' }))
     await denied(deleteDoc(doc(store, own)))
     await denied(setDoc(doc(store, 'users/' + a.uid), { role: 'teacher' }))
@@ -176,7 +177,16 @@ try {
 
   await verifyFaces(base,db,a.token,b.token,t.token,other.token,a.uid)
   await verifyCourses(base, db, a, b, t, other)
-  await verifyCheckIn(base,db,await register('checkInStudent'),other.uid)
+  await verifyCheckIn(base,db,await register('checkInStudent'),other.uid,other.token,t.token)
+  const event=(await db.collection('auditLogs').where('action','==','correct').limit(1).get()).docs[0]
+  assert(event)
+  for (const store of [a.store,b.store,t.store,other.store]) {
+    const ref=doc(store,event.ref.path)
+    await denied(getDocFromServer(ref))
+    await denied(updateDoc(ref,{reason:'changed'}))
+    await denied(deleteDoc(ref))
+  }
+  assert((await event.ref.get()).exists)
   role(other.uid, false)
   await denied(read(other.store, 'courses/c2'))
   await api('/me', other.token, 401)
