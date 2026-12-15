@@ -1,5 +1,15 @@
 # 자료 활용과 작성 범위
 
+## 03단계
+
+OpenAI Codex가 기존 점검 화면을 보존하면서 로그인·프로필·대시보드, 공통 오류 안내, 서버 인가, 교수 관리 CLI, Rules·색인과 에뮬레이터·브라우저 검사를 작성했다. 임시 계정 비밀번호는 실행 중 생성해 메모리에서 사용했다. [V11~V15](VERIFICATION.md)에 결과를 기록했다.
+
+| 출처 | 직접 연결한 부분 |
+|---|---|
+| Firebase JS SDK 13.5.1 Apache-2.0 · [이메일 가입과 로그인](https://firebase.google.com/docs/auth/web/password-auth), [사용자 상태](https://firebase.google.com/docs/auth/web/manage-users) | 가입·로그인·오류 분류, onAuthStateChanged 기반 복원과 보호 화면 |
+| Firebase Admin SDK 14.6.0 Apache-2.0 · [초기화](https://firebase.google.com/docs/admin/setup), [세션 회수](https://firebase.google.com/docs/auth/admin/manage-sessions), [권한 부여](https://firebase.google.com/docs/auth/admin/custom-claims) | 검증한 UID, 활성 권한, 수업 소유·수강 검사와 로컬 관리 명령 |
+| [Auth 에뮬레이터](https://firebase.google.com/docs/emulator-suite/connect_auth), [Firestore 에뮬레이터](https://firebase.google.com/docs/emulator-suite/connect_firestore), [Rules 조건](https://firebase.google.com/docs/firestore/security/rules-conditions) | 실제 웹 SDK로 임시 가입하고 다섯 주체의 허용·거절을 API와 Rules에서 따로 검증 |
+
 ## 02단계
 
 OpenAI Codex가 사용자 프롬프트와 이전 실행 결과를 바탕으로 화면·데이터·권한·판정·API·패턴 설계 문서를 작성했다. 초기 위치 설정, 보관 기간, 수업별 승인, 신청 절차, 충돌 처리 순서는 프로젝트 설계 선택이다. Firebase 공식 문서는 동작 제약을 대조하는 데 사용했다. 학생의 직접 구현 기여와 실서비스 검증은 후속 기록 대상이다.
