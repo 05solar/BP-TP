@@ -101,6 +101,9 @@ try {
 
   await api('/me', '', 401)
   await api('/me', 'invalid.token.value', 401)
+  await api('/courses/c1', '', 401)
+  const publicConfig = await api('/config', '', 200)
+  assert.deepEqual(Object.keys(publicConfig).sort(), ['apiKey', 'appId', 'authDomain', 'emulators', 'projectId'])
   for (const body of [{ role: 'teacher' }, { teacherUid: t.uid }, { studentUid: b.uid },
       { uid: b.uid }, { studentNo: '20269999' }, { displayName: 0 }, { displayName: 'a'.repeat(41) }]) {
     await api('/me/profile', a.token, 400, { displayName: '학생', expectedVersion: 1, ...body })
@@ -145,6 +148,8 @@ try {
   assert((await read(t.store, own)).exists())
   await denied(read(other.store, member))
   await denied(read(other.store, own))
+  await denied(read(other.store, s))
+  await denied(read(other.store, c))
   await denied(getDocsFromServer(collection(other.store, attendance)))
   assert.equal((await getDocsFromServer(collection(t.store, attendance))).size, 2)
   await denied(getDocsFromServer(collection(t.store, 'courses')))
@@ -154,6 +159,8 @@ try {
     await denied(setDoc(doc(store, own), { status: 'absent' }))
     await denied(deleteDoc(doc(store, own)))
     await denied(setDoc(doc(store, 'users/' + a.uid), { role: 'teacher' }))
+    await denied(setDoc(doc(store, member), { status: 'active' }))
+    await denied(setDoc(doc(store, c), { teacherUid: other.uid }))
     for (const path of ['teacherAccess/' + t.uid, 'faceProfiles/test', 'faceEnrollments/test',
       'attendanceChallenges/test', 'attendanceAttempts/test', 'auditLogs/test', 'commandReceipts/test',
       s + '/roster/' + a.uid]) {
@@ -169,6 +176,10 @@ try {
   await api('/me', other.token, 401)
   assert.equal((await auth.getUser(other.uid)).customClaims?.badge, 'course')
   console.log('Teacher CLI OK: grant, refresh, revoke and stale token rejection')
+  if (process.argv.includes('--browser')) {
+    const { verifyBrowser } = await import('./login.ts')
+    await verifyBrowser(base, a, t)
+  }
 } finally {
   server.close()
   for (const app of apps) {

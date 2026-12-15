@@ -17,7 +17,7 @@ try {
       document.documentElement.dataset.track = this.readyState
     }
   })
-  await page.goto(origin)
+  await page.goto(origin + '/check')
   await page.getByText('서버 연결됨').waitFor()
   assert(await page.evaluate(() => window.isSecureContext))
   const cdp = await context.newCDPSession(page)

@@ -14,6 +14,7 @@
     "test:browser": "node tests/browser.ts",
     "emulators": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-bp-tp --only auth,firestore",
     "test:emulators": "npm run emulators -- \"node tests/emulators.ts\"",
+    "test:auth": "npm run build && npm run emulators -- \"node tests/emulators.ts --browser\"",
     "teacher": "node scripts/teacher.ts",
     "models": "node scripts/models.ts",
     "face:poc": "node tests/poc.ts"

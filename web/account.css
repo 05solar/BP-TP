@@ -1,0 +1,77 @@
+a { color: var(--blue); font-weight: 600; text-decoration: none }
+a:hover { text-decoration: underline; text-underline-offset: 4px }
+a.brand { color: #17263f; text-decoration: none }
+.topbar nav, .topbar nav a, .field, .course-row { display: flex; align-items: center }
+.topbar nav { gap: 24px }
+.topbar nav a, .topbar nav button, .refresh {
+  font-size: 15px; font-weight: 580; color: #485a73; background: transparent; gap: 7px; padding: 7px 0
+}
+.topbar nav button:hover, .refresh:hover { color: var(--blue) }
+.auth-layout {
+  width: min(946px, 100% - 72px); display: grid; grid-template-columns: 1fr minmax(390px, 432px);
+  align-items: center; margin: clamp(42px, 10vh, 120px) auto 28px; gap: 42px;
+}
+.welcome { padding: 0 0 28px 24px }
+.welcome img { width: 232px; margin: 0 0 22px -16px }
+.welcome h1 { font-size: clamp(36px, 4vw, 46px); font-weight: 780; line-height: 1.27 }
+.welcome strong { color: var(--blue); font-weight: inherit }
+.welcome p { color: var(--muted); font-size: 18px; line-height: 1.6; margin: 17px 0 0 }
+.account-card {
+  background: white; padding: 42px 40px 36px; border-radius: 24px; border: 1px solid #e1e9f6;
+  box-shadow: 0 12px 40px #183b7609, 0 3px 6px #183b7605;
+}
+.account-card h1, .account-card h2 { font-size: 30px; letter-spacing: -.045em }
+.account-card p { line-height: 1.5; margin: 8px 0 28px; color: var(--muted) }
+.account-card label { display: block; margin: 20px 0 9px; font-weight: 620; font-size: 15px }
+.field { padding: 0 15px; border: 1px solid #cfd9e7; border-radius: 12px; height: 52px; gap: 11px; color: #7d8ba3 }
+.field input {
+  min-width: 0; width: 100%; height: 100%; flex: 1; font: inherit; color: inherit;
+  border: none; outline: none; color: #17263f; background: transparent; padding: 0;
+}
+.field input::placeholder { color: #8290a5 }
+.field:has(input:read-only) { background: #f3f6fb }
+.field:focus-within { box-shadow: 0 0 0 3px #e2ecff; border-color: var(--blue); color: var(--blue) }
+.field svg { width: 19px; height: 19px }
+.field button { background: transparent; color: #647590; padding: 9px; margin-right: -9px }
+.account-card small { font-size: 14px; color: var(--muted); display: block; margin: 8px 0 0 }
+.account-card details { margin: 24px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere }
+.account-card summary { cursor: pointer; margin-bottom: 8px }
+.primary { height: 52px; width: 100%; margin: 28px 0 0; font-size: 17px }
+.account-card .change-mode { display: flex; gap: 9px; justify-content: center; margin: 24px 0 0; font-size: 15px }
+.account-card .form-error, .form-error { color: var(--error); font-size: 15px; margin: 15px 0 0 }
+footer { color: #63738b; text-align: center; padding: 0 20px 26px; font-size: 14px; line-height: 1.6 }
+.profile-layout { max-width: 464px; margin-bottom: 24px }
+.dashboard { margin-bottom: 26px }
+.dashboard .intro img { width: 182px }
+.dashboard h1 { margin-top: 12px; overflow-wrap: anywhere }
+.role { font-size: 16px; overflow-wrap: anywhere }
+.dashboard .progress { padding-bottom: 16px; border-bottom: 1px solid #e5eaf2 }
+.notice { display: grid; place-items: center; text-align: center; gap: 12px; padding: 48px 0; color: var(--muted); line-height: 1.5 }
+.notice svg { color: var(--blue) }
+.notice h3 { color: #253651 }
+.notice .primary { width: 200px; margin-top: 4px }
+.course-row { gap: 14px; padding: 24px 2px; font-size: 15px; color: var(--muted) }
+.course-row + .course-row { border-top: 1px solid #e5eaf2 }
+.course-row strong { flex: 1; color: #17263f; font-size: 18px; overflow-wrap: anywhere }
+.back { display: inline-block; margin: 24px 0 }
+@media (max-width: 800px) {
+  .welcome { display: none }
+  .auth-layout, .profile-layout { display: block; width: min(440px, 100% - 32px); margin: 42px auto 24px }
+  .topbar nav { gap: 14px }
+}
+@media (max-width: 660px) {
+  .topbar nav a, .topbar nav button { font-size: 14px }
+  .topbar nav svg, .dashboard .intro img { display: none }
+  .account-card { padding: 30px 24px; border-radius: 20px }
+  .account-card h1, .account-card h2 { font-size: 26px }
+  .course-row { gap: 8px }
+  .course-row strong { font-size: 16px }
+  .account-card .change-mode { font-size: 14px }
+  footer { font-size: 13px }
+}
+@media (max-width: 380px) {
+  .topbar { padding: 0 14px }
+  .topbar nav { gap: 10px }
+  .topbar nav a, .topbar nav button { font-size: 13px }
+  .account-card { padding: 26px 18px }
+}
