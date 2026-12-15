@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore'
 import { createApi } from '../server/api.ts'
 import { connectAdmin } from '../server/firebase.ts'
+import { verifyCheckIn } from './check-in.ts'
 import { verifyFaces } from './face-workflow.ts'
 import { verifyCourses } from './courses.ts'
 
@@ -164,7 +165,7 @@ try {
     await denied(setDoc(doc(store, member), { status: 'active' }))
     await denied(setDoc(doc(store, c), { teacherUid: other.uid }))
     for (const path of ['teacherAccess/' + t.uid, 'faceProfiles/test', 'faceEnrollments/test',
-      'attendanceChallenges/test', 'attendanceAttempts/test', 'auditLogs/test', 'commandReceipts/test',
+      'serverSecrets/checkInMac', 'attendanceChallenges/test', 'attendanceAttempts/test', 'auditLogs/test', 'commandReceipts/test',
       s + '/roster/' + a.uid]) {
       await denied(read(store, path))
       await denied(setDoc(doc(store, path), { active: true }))
@@ -175,6 +176,7 @@ try {
 
   await verifyFaces(base,db,a.token,b.token,t.token,other.token,a.uid)
   await verifyCourses(base, db, a, b, t, other)
+  await verifyCheckIn(base,db,await register('checkInStudent'),other.uid)
   role(other.uid, false)
   await denied(read(other.store, 'courses/c2'))
   await api('/me', other.token, 401)

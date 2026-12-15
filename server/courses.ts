@@ -213,7 +213,7 @@ export async function changeMember(tx: Transaction, course: DocumentSnapshot, ui
 export function sessionFrom(d: DocumentSnapshot): Session {
   const time = (key: string) => d.get(key)?.toDate().toISOString() ?? ''
   return { id: d.id, number: d.get('number'), placeName: d.get('placeName'), status: d.get('status'),
-    version: d.get('version'), rosterCount: d.get('rosterCount'), latitude: d.get('latitude'),
+    version: d.get('version'), finalizeState:d.get('finalizeState'), rosterCount: d.get('rosterCount'), latitude: d.get('latitude'),
     longitude: d.get('longitude'), radiusM: d.get('radiusM'), maxAccuracyM: d.get('maxAccuracyM'),
     startsAt: time('startsAt'), lateAt: time('lateAt'), endsAt: time('endsAt') }
 }

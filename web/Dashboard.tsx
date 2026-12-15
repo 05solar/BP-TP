@@ -45,7 +45,7 @@ async function detail({ emulators, user }: SignedIn, id: string, teacher: boolea
     }
     const snapshot = await getDocFromServer(doc(records, user.uid))
     return { ...session, result: snapshot.exists() ? results[snapshot.get('status')] :
-      session.eligible ? '미인증' : '명단 제외' }
+      session.finalizeState === 'running' && session.eligible ? '결석 확정 중' : session.eligible ? '미인증' : '명단 제외' }
   }))
   return { course, rows, members: members.items, requests: requests.items }
 }
@@ -138,7 +138,7 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
             </div><span className={'badge ' + c.status}>{c.status === 'draft' ? '초안' : c.status === 'archived' ? '보관' : '운영 중'}</span><ChevronRight /></a>)}
         </> : details && (tab === 'members'
           ? <Members {...details} open={setDialog} />
-          : <Sessions {...details} user={user} teacher={teacher} open={setDialog} />)}
+          : <Sessions {...details} reload={reload} user={user} teacher={teacher} open={setDialog} />)}
     </section>
     {course?.status === 'active' && (!teacher || tab === 'members') && <FacePanel key={course.id} courseId={course.id} user={user} teacher={teacher} />}
     {id !== null && <a className="back" href={home}>수업 목록으로 돌아가기</a>}

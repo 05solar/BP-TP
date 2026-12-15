@@ -3,6 +3,8 @@ import { Copy, Plus } from 'lucide-react'
 import { inWindow, transition, type Course, type Member, type JoinRequest, type Action } from '../shared/courses'
 import { koreanTime, type DialogSpec } from './CourseDialog'
 import type { SessionRow } from './Dashboard'
+import { checkResult } from './check-in'
+import { message } from './firebase'
 import { Capture } from './Capture'
 import type { User } from 'firebase/auth'
 
@@ -69,10 +71,12 @@ export function Members({ course, open, requests, members }: Controls & { reques
   </section>
 }
 
-export function Sessions({ course, rows, teacher, open, user }: Controls & { rows: SessionRow[]; teacher: boolean; user: User }) {
+export function Sessions({ course, rows, teacher, open, user, reload }: Controls & { rows: SessionRow[]; teacher: boolean; user: User; reload: () => void }) {
   const path = '/courses/' + course.id + '/sessions'
   const active = course.status === 'active'
   const [now, setNow] = useState(Date.now)
+  const [checking,setChecking] = useState<string>()
+  const [results,setResults] = useState<Record<string,string>>({})
   const [selected, setSelected] = useState<string>()
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000)
@@ -130,9 +134,21 @@ export function Sessions({ course, rows, teacher, open, user }: Controls & { row
       {!teacher && s.result && <div className="course-row"><strong>내 출석</strong><span>{s.result}</span></div>}
       {!teacher && s.status === 'open' && <small>{!s.eligible ? '개설 당시 수강 명단에 포함되지 않았어요.' :
         inWindow(s,now) ? '인증 시간 내' : '인증 시간 외'}</small>}
+      {s.finalizeState === 'running' && <small>결석 확정 중</small>}
       {teacher && active && actions(s)}
+      {!teacher && s.eligible && <div className="actions">
+        {inWindow(s,now) && s.result === '미인증' && <button onClick={() => {
+          setSelected(undefined); setChecking(checking === s.id ? undefined : s.id)
+        }}>{checking === s.id ? '인증 닫기' : '출석 인증 시작'}</button>}
+        <button className="secondary" onClick={async () => {
+          try { const result = await checkResult(path + '/' + s.id,user); setResults(v => ({...v,[s.id]:result})) }
+          catch (e) { setResults(v => ({...v,[s.id]:message(e)})) }
+        }}>서버 결과 조회</button>
+      </div>}
+      {results[s.id] && <p role="status">{results[s.id]}</p>}
+      {checking === s.id && inWindow(s,now) && <Capture user={user} path={path + '/' + s.id} attendance onSaved={reload} />}
       {!teacher && s.eligible && inWindow(s,now) && <div>
-        <button onClick={() => setSelected(selected === s.id ? undefined : s.id)}>
+        <button onClick={() => { setChecking(undefined); setSelected(selected === s.id ? undefined : s.id) }}>
           {selected === s.id ? '점검 닫기' : '촬영·위치 점검'}</button>
         {selected === s.id && <Capture user={user} path={path + '/' + s.id} />}
       </div>}

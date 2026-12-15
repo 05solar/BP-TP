@@ -135,7 +135,7 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
   // Feed a synthetic camera frame through the existing capture and upload controls.
   const frame = 'data:image/png;base64,' + (await illustration('a')).toString('base64')
   await button(a,'재촬영')
-  await a.evaluate(`(async () => {
+  const cameraFrame = () => a.evaluate(`(async () => {
     const img = new Image()
     img.src = ${JSON.stringify(frame)}
     await img.decode()
@@ -147,6 +147,7 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
       return original.call(this,img,0,0,this.canvas.width,this.canvas.height)
     }
   })() `)
+  await cameraFrame()
   await button(a,'촬영')
   await enroll.click()
   await a.getByText(/새 후보가 승인 대기/).waitFor()
@@ -177,6 +178,23 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
   assert.equal(await a.getByText(/위도|경도|개설 명단/).count(),0)
   assert(await a.evaluate('document.documentElement.scrollWidth <= innerWidth'))
   await a.screenshot({path:'.private/stage4-student.png',fullPage:true})
+  await a.context().setGeolocation({latitude:1.5,longitude:-1.5,accuracy:5})
+  await button(a,'출석 인증 시작')
+  await button(a,'카메라 켜기')
+  await cameraFrame()
+  await button(a,'촬영')
+  // Discard the HTTP response only after the actual server committed it.
+  await a.route('**/check-ins',async route => {
+    const response = await route.fetch()
+    assert.equal(response.status(),201)
+    await route.abort('failed')
+  },{times:1})
+  await button(a,'현재 위치로 출석 제출')
+  await a.getByText(/서버 결과를 조회할 수/).waitFor()
+  await button(a,'서버 결과 조회')
+  await see(a,'출석 확정')
+  await a.reload()
+  await see(a,'출석')
   await button(t,'회차 취소')
   await fill('value','일정 변경')
   await submit('취소 확정')

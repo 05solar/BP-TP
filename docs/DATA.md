@@ -50,8 +50,8 @@ auditLogs/{eventId}
 |---|---|---|---|
 | `faceProfiles/{scopeId}` | courseId, studentUid, profileId, embedding, modelVersion, preprocessingVersion, dimension, approvedBy, approvedAt, consentVersion, expiresAt | 서버의 해당 학생 1대1 비교. 본인·담당 교수에게 상태만 제공 | 승인 90일 후 만료. 철회·수강 비활성·수업 보관 시 사용 즉시 차단 및 삭제. 교체 승인 시 새 profileId로 대체 |
 | `faceEnrollments/{scopeId}` | courseId, studentUid, enrollmentId, photoBytes, modelVersion, consentVersion, consentedAt, createdAt, expiresAt | 수업당 본인 후보 한 건. 담당 교수만 검토 API로 사진 일시 열람 | 24시간. 승인·거절·취소·철회·비활성·보관 시 삭제. 기존 기준은 교체 승인 때만 변경 |
-| `attendanceChallenges/{challengeId}` | courseId, sessionId, studentUid, nonceHash, sessionVersion, profileId, issuedAt, expiresAt, consumedAt?, requestId? | 서버가 발급·소모. 해당 학생에게 최초 발급 시에만 nonce 전달 | 60초와 회차 종료 중 이른 시각까지 유효. 만료 24시간 후 삭제 |
-| `attendanceAttempts/{requestId}` | courseId, sessionId, studentUid, challengeId, payloadMac, receivedAt, resultCode, attendanceVersion?, committedAt, expiresAt | 성공·거절 결과 및 중복 확인. 본인은 결과 코드와 본인 결과 버전만 조회 | 확정 후 24시간. 사진·벡터·상세 좌표·nonce 원문 없음 |
+| `attendanceChallenges/{challengeId}` | sessionPath, periodId, purgeAt, studentUid, nonceHash, sessionVersion, profileId, issuedAt, expiresAt, consumedAt?, requestId? | 서버가 발급·소모. 해당 학생에게 최초 발급 시에만 nonce 전달 | 60초와 회차 종료 중 이른 시각까지 유효. 만료 24시간 후 삭제 |
+| `attendanceAttempts/{requestId}` | sessionPath, studentUid, challengeId, payloadMac, receivedAt, result, committedAt, expiresAt | 성공·거절 결과 및 중복 확인. 본인은 결과 코드와 본인 결과 버전만 조회 | 확정 후 24시간. 사진·벡터·상세 좌표·nonce 원문 없음 |
 | `commandReceipts/{requestId}` | actorUid, operation, resourcePath, payloadMac, resultVersion, committedAt, expiresAt | 개설·종료·취소·정정 명령의 중복 처리. 원래 호출자의 재요청만 | 24시간 후 삭제. 감사 이력과 분리 |
 | `auditLogs/{eventId}` | action, courseId, sessionId?, studentUid?, actorUid, requestId, before, after, reason?, createdAt, expiresAt? | 서버가 추가만 수행. 담당 교수에게 해당 수업 정정 이력만 API 제공 | 정정은 출석 이력과 함께 보관. 다른 사건은 30일. 전후 값은 상태·출처·버전만 |
 
