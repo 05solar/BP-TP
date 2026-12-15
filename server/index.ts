@@ -1,9 +1,9 @@
 import { createApi } from './api.ts'
 import { connectAdmin } from './firebase.ts'
 
-import { closeDueSessions } from './finalize.ts'
-import { purgeExpiredFaces } from './face-store.ts'
-import { readyFaceModels } from './face-verifier.ts'
+import { closeDueSessions } from './attendance/finalize.ts'
+import { purgeExpiredFaces } from './face/face-store.ts'
+import { readyFaceModels } from './face/face-verifier.ts'
 
 const services = connectAdmin(process.argv.includes('--emulators'))
 if (!services.config.emulators) {

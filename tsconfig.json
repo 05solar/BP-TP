@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["web", "shared", "tests/browser.ts"]
+  "include": ["web", "shared", "tests/integration/browser.ts"]
 }

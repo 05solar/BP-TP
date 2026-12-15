@@ -25,4 +25,4 @@ jobs:
       - run: npm run test:auth
       - run: node scripts/check-web-build.ts
       - run: sudo apt-get update -qq && sudo apt-get install -y caddy
-      - run: bash tests/proxy-ci.sh
+      - run: bash tests/deployment/proxy-ci.sh

@@ -3,20 +3,20 @@ import { randomUUID } from 'node:crypto'
 import type { Health } from '../shared/health.ts'
 import type { ApiError } from '../shared/account.ts'
 import type { Services } from './firebase.ts'
-import { ApiFailure, authenticate, forbidden, invalid, saveProfile } from './accounts.ts'
+import { ApiFailure, authenticate, forbidden, invalid, saveProfile } from './auth/accounts.ts'
 import {
   assertOwner, changeCourse, changeMember, courseFor, coursesFor, createCourse, list, peopleFor,
   readSessions, requestSeat, teacherOnly, type Body,
-} from './courses.ts'
-import { AttendanceWorkflow } from './attendance-workflow.ts'
-import { invokeCommand } from './command.ts'
-import { changeDraft, sessionCommand, newSession } from './sessions.ts'
-import { AutoCheckInWorkflow, issueChallenge, myAttempt, myAttendance } from './check-in.ts'
-import { ManualCorrectionWorkflow, correctionHistory, studentHistory } from './corrections.ts'
-import { finalizeSession } from './finalize.ts'
-import { faceRoute } from './face-routes.ts'
-import { evaluateLocation } from './location.ts'
-import { only, sessionFrom } from './courses.ts'
+} from './courses/courses.ts'
+import { AttendanceWorkflow } from './attendance/attendance-workflow.ts'
+import { invokeCommand } from './shared/command.ts'
+import { changeDraft, sessionCommand, newSession } from './courses/sessions.ts'
+import { AutoCheckInWorkflow, issueChallenge, myAttempt, myAttendance } from './attendance/check-in.ts'
+import { ManualCorrectionWorkflow, correctionHistory, studentHistory } from './attendance/corrections.ts'
+import { finalizeSession } from './attendance/finalize.ts'
+import { faceRoute } from './face/face-routes.ts'
+import { evaluateLocation } from './attendance/location.ts'
+import { only, sessionFrom } from './courses/courses.ts'
 
 async function readBody(req: IncomingMessage): Promise<Body> {
   if (!req.headers['transfer-encoding'] && !Number(req.headers['content-length'])) return {}

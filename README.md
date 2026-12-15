@@ -2,7 +2,18 @@
 
 얼굴과 위치로 수업 출석을 확인하는 서비스다. **08단계**까지 수업·회차 관리, 얼굴 등록·승인, 위치와 얼굴을 함께 제출하는 출석 인증, 자동 결석 확정, 실시간 출석부·교수 정정과 학생 이력을 구현했다. 기본 개발 환경은 Firebase 로컬 에뮬레이터다.
 
-[화면 흐름과 계정 준비](docs/DESIGN.md) · [데이터와 권한](docs/DATA.md) · [출석 규칙](docs/RULES.md) · [API 계약](docs/API.md) · [패턴 계획](docs/PATTERNS.md)
+[화면 흐름과 계정 준비](docs/design/DESIGN.md) · [데이터와 권한](docs/design/DATA.md) · [출석 규칙](docs/design/RULES.md) · [API 계약](docs/design/API.md) · [패턴 계획](docs/design/PATTERNS.md)
+
+## 폴더 안내
+
+| 찾는 기능 | 화면 | 서버 | 테스트 |
+|---|---|---|---|
+| 로그인·프로필 | [진입 화면](web/main.tsx) · [인증 연결](web/auth/) | [계정·권한](server/auth/) | [로그인·권한 통합 검사](tests/integration/) |
+| 수업·수강생·회차 | [수업 화면](web/courses/) | [수업 관리](server/courses/) | [수업 테스트](tests/courses/) |
+| 얼굴 등록·승인·비교 | [얼굴 등록 화면](web/face/) | [얼굴 모델·승인 처리](server/face/) | [얼굴 테스트](tests/face/) |
+| 출석 인증·정정·이력 | [출석 화면](web/attendance/) · [장치 점검](web/devices/) | [출석 판정·저장](server/attendance/) | [출석 테스트](tests/attendance/) |
+
+[shared](shared/)에는 화면과 서버가 공유하는 타입과 규칙이 있다. [config](config/)에는 Firestore 규칙·색인과 서버 빌드 설정, [deploy](deploy/)에는 JCloud 웹서버와 API 서비스 설정이 있다. 설계 문서는 [docs/design](docs/design/), 진행·검증 기록은 [docs/project](docs/project/)에서 찾을 수 있다.
 
 ## 출석 확인과 정정
 
@@ -56,7 +67,7 @@ npm run teacher -- --emulators demo-bp-tp grant-teacher UID
 
 실제 프로젝트 연결과 배포는 아직 검증하지 않았다. Firebase 콘솔에서 웹 앱과 Email/Password 제공자, 승인 도메인, Firestore 기본 데이터베이스를 준비한다. 서버 환경 변수 `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID`를 등록한다. 필요하면 `GOOGLE_APPLICATION_CREDENTIALS`로 저장소 밖의 서버 자격 파일을 지정하거나 관리 환경의 ADC를 사용한다. `GET /api/config`는 웹 공개 설정과 로컬 모드 표시만 반환한다.
 
-운영 환경에서는 두 에뮬레이터 호스트 변수를 제거하고 프로젝트를 확인한 뒤 `npx firebase-tools@15.40.0 deploy --only firestore:rules,firestore:indexes --project 실제프로젝트ID`로 [Rules](firestore.rules)와 [색인](firestore.indexes.json)을 배포한다. `npm run build` 후 `npm start`로 API를 실행한다. 프런트엔드는 dist/web에서 제공하며 /api 프록시와 SPA 경로 새로고침 처리가 필요하다. 실제 배포 시 HTTPS와 외부 실기기 권한은 별도로 확인한다.
+운영 환경에서는 두 에뮬레이터 호스트 변수를 제거하고 프로젝트를 확인한 뒤 `npx firebase-tools@15.40.0 deploy --only firestore:rules,firestore:indexes --project 실제프로젝트ID`로 [Rules](config/firebase/firestore.rules)와 [색인](config/firebase/firestore.indexes.json)을 배포한다. `npm run build` 후 `npm start`로 API를 실행한다. 프런트엔드는 dist/web에서 제공하며 /api 프록시와 SPA 경로 새로고침 처리가 필요하다. 실제 배포 시 HTTPS와 외부 실기기 권한은 별도로 확인한다.
 
 ## 빌드와 검증
 
@@ -126,12 +137,12 @@ node scripts/check-deployment.ts "https://$ATTENDANCE_DOMAIN" "$FIREBASE_PROJECT
 4. 외부 HTTPS에 접속한 학생이 동의 후 **본인 얼굴**을 등록한다. 교수는 학생과 사진을 대면 확인하고 승인한다. 학생은 승인 상태를 갱신한 뒤 현장에서 카메라와 위치를 허용하고 출석을 제출한다. 위치 권한 거절 시 설정에서 다시 허용하고, 정확도가 낮다고 표시되면 밝고 측위가 가능한 곳에서 재측정한다. 반경 밖이면 장소 설정과 실제 위치를 확인한다.
 5. 교수는 회차 출석부를, 학생은 본인 결과를 확인한다. 교수 정정 시 사유를 입력하고 학생 화면의 변경·새로고침·로그아웃 후 재로그인을 확인한다. 얼굴 등록을 원하지 않는 채점자는 연습 회차에서 권한·조회·정정을 확인하고 동의한 참여자의 시연으로 얼굴 흐름을 확인할 수 있다. 채점 종료 뒤 운영 담당자가 테스트 계정 접근과 얼굴 보관 상태를 정리한다.
 
-채점 기간에는 운영 담당자가 VM·DNS·인증서·Firebase와 예산을 유지하고 재부팅 후 서비스 상태 및 외부 HTTPS 점검을 수행한다. 담당자와 유지 종료일은 배포 기관 또는 제출자의 지정 대기 상태다. [실제 확인 범위](docs/VERIFICATION.md)
+채점 기간에는 운영 담당자가 VM·DNS·인증서·Firebase와 예산을 유지하고 재부팅 후 서비스 상태 및 외부 HTTPS 점검을 수행한다. 담당자와 유지 종료일은 배포 기관 또는 제출자의 지정 대기 상태다. [실제 확인 범위](docs/project/VERIFICATION.md)
 
 ### 프로젝트 문서
 
-- [단계별 현황과 외부 준비 사항](docs/PROGRESS.md)
-- [요구사항 추적표](docs/REQUIREMENTS.md)
-- [기술 선택과 한계](docs/DECISIONS.md)
-- [실행 기록과 측정값](docs/VERIFICATION.md)
-- [직접 작성 범위와 출처](docs/ATTRIBUTION.md)
+- [단계별 현황과 외부 준비 사항](docs/project/PROGRESS.md)
+- [요구사항 추적표](docs/project/REQUIREMENTS.md)
+- [기술 선택과 한계](docs/design/DECISIONS.md)
+- [실행 기록과 측정값](docs/project/VERIFICATION.md)
+- [직접 작성 범위와 출처](docs/project/ATTRIBUTION.md)

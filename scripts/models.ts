@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises'
-import { models, readModel, verify } from '../server/models.ts'
+import { models, readModel, verify } from '../server/face/models.ts'
 
 const revision = '48b10fa505aeb51fbd127fc60a5c660040e823b7'
 await mkdir('models', { recursive: true })
