@@ -64,7 +64,9 @@
 | F06 | `GET C/face/enrollments/{enrollmentId}/photo` | 담당 교수, 해당 수업 미만료 후보 | 200 image/jpeg 비공개 응답. 공개 파일 URL 없음 |
 | F07 | `POST C/face/enrollments/{enrollmentId}/decision` | 담당 교수, decision=approve/reject, 승인 시 inPersonChecked=true | 결과·처리 시각. 대면 확인과 활성 수강 확인 후 교체, 후보 삭제 |
 
-사진은 multipart 한 파일만 허용한다. 실제 형식은 JPEG/PNG, 크기는 8 MiB 이하, 해상도는 1,600만 픽셀 이하로 제한한다. 스트림 수신부터 용량·시간을 제한하고 실제 디코딩으로 검증한다. 파일명·업로드 본문·정확한 위치는 로그에 기록하지 않는다. 출석용은 메모리에서만 처리한다.
+06단계에서는 활성 수강생이 `POST C/face/compare`에 multipart photo를 제출해 승인 기준과 비교할 수 있다. 일치하면 matched=true, 불일치는 FACE_MISMATCH, 기준 없음·만료·모델 변경은 FACE_UNAPPROVED로 응답한다. 출석 저장은 07단계에서 연결한다.
+
+사진은 multipart 한 파일만 허용한다. 실제 형식은 JPEG/PNG, 크기는 2 MiB 이하, 해상도는 1,600만 픽셀 이하로 제한한다. 스트림 수신부터 용량·시간을 제한하고 실제 디코딩으로 검증한다. 파일명·업로드 본문·정확한 위치는 로그에 기록하지 않는다. 출석용은 메모리에서만 처리한다.
 
 ## 인증·조회·정정
 

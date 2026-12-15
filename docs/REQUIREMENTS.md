@@ -32,11 +32,11 @@ A는 과제 안내문 1~8쪽의 요구, S는 출석 서비스의 추가 요구�
 |---|---|---|---|---|---|
 | S01 | Vite 웹과 Node TS API, 공통 타입 | web/, server/api.ts, shared/health.ts | V01~V03 | ① 범위, ② 구성 | 로컬 검증 |
 | S02 | HTTPS에서 카메라·위치 권한과 트랙 해제 | web/checks.ts, 05·11 | V03, 외부 실기기 재검사 | ④ 환경별 결과 | 가상 장치만 |
-| S03 | 서버 얼굴 검출·특징 추출·1대1 비교, 모델 무결성 | server/face.ts, server/models.ts, tests/poc.ts | V05~V06, 동의 표본 필요 | ④ 점수·시간·한계 | 합성 입력만 |
+| S03 | 서버 얼굴 검출·특징 추출·1대1 비교, 모델 무결성 | server/face.ts, server/face-input.ts, tests/face-pairs.ts | LFW 개발·평가 각 100쌍 | ④ 점수·처리불가 분모 | LFW 확인, 실촬영 대기 |
 | S04 | 이메일·비밀번호, 학생 기본 역할, 교수 claim, 인증 토큰과 요청별 권한 | server/accounts.ts, scripts/teacher.ts | V12~V14 UID·역할 변경 및 담당 외 접근 거절 | ② 권한 표, ④ API | 로컬 통과 |
 | S05 | 담당 수업·수강생·회차 CRUD, 초안 삭제와 이력 보관, 개설 명단·버전 | server/courses.ts, server/sessions.ts, web/CoursePanels.tsx | V16~V18 다른 교수·상태 충돌·설정 잠금 | ② 상태와 소유권 | [에뮬레이터·브라우저 통과](VERIFICATION.md) |
 | S06 | 서버 시간·거리·정확도·신선도·수강 자격, 재측정 | server/location.ts, server/api.ts, web/Capture.tsx | tests/location.test.ts, tests/courses.ts, tests/course-browser.ts | ② 규칙, ④ 자동 테스트 | 05단계 사전 검사 구현 |
-| S07 | 동의·대면 승인·재등록·폐기, 벡터 서버 전용, 임계값 평가 | 06 | 승인 전후·오류·직접 조회 거절 | ② 보관 주기, ④ 표본 | [승인·보관 설계](DATA.md) |
+| S07 | 동의·대면 승인·재등록·폐기, 벡터 서버 전용, 임계값 평가 | server/face-routes.ts, web/FacePanel.tsx | tests/face-workflow.ts, tests/course-browser.ts | ② 보관 주기, ④ LFW·권한 | 로컬 구현, 직접 촬영 표본 대기 |
 | S08 | 일회용 챌린지와 중복 요청 제어, 원자적 저장, 결과 재조회 | 07 | 재전송·경합·부분 실패 | ② 트랜잭션, ④ 결과 | [요청·재조회 설계](API.md) |
 | S09 | 지각·출석·결석·공결, 종료와 정정, 감사 로그 | 07·08 | 종료 경합·정정 사유·담당자 검사 | ② 변경 이력 | [동시성 설계](RULES.md) |
 | S10 | 교수 실시간 집계, 학생 본인 최종 기록 읽기, 모든 클라이언트 직접 쓰기 차단 | web/Dashboard.tsx, firestore.rules, 08·10 | V13·V14 교수 A/B·학생 A/B·비로그인 교차 검사 | ④ 실시간·권한 | 읽기·쓰기 차단 확인, 실시간 미구현 |

@@ -1,5 +1,9 @@
 # 자료 활용과 작성 범위
 
+## 06단계
+
+Codex가 기존 YuNet·SFace 구현을 등록·승인·비교 API와 역할별 화면에 연결하고 테스트를 작성했다. LFW 원본 JPEG와 개발·평가 쌍 파일은 scikit-learn 로더에 명시된 Figshare 사본을 사용했고 세 파일의 SHA-256을 로더와 대조했다. 원본 이미지는 로컬에만 두고 점수와 처리불가 수만 집계했다. [LFW 쌍 로더](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.fetch_lfw_pairs.html) · [파일 출처·체크섬](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/_lfw.py)
+
 ## 05단계
 
 OpenAI Codex가 촬영 UI, 위치 점검 API, Haversine 계산 및 테스트를 작성했다. 트랙 종료 수명과 측정 시각 단위는 MDN 설명을 참고했다. [MediaStreamTrack.stop](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/stop) · [GeolocationPosition.timestamp](https://developer.mozilla.org/en-US/docs/Web/API/GeolocationPosition/timestamp)
