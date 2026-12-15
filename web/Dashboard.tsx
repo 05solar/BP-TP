@@ -5,6 +5,7 @@ import type { Account } from '../shared/account'
 import type { Course, JoinRequest, Member, PendingCourse, Session } from '../shared/courses'
 import { api, message, type SignedIn } from './firebase'
 import { CourseDialog, type DialogSpec } from './CourseDialog'
+import { FacePanel } from './FacePanel'
 import { CourseTools, Members, Sessions } from './CoursePanels'
 
 const results: Record<string, string> = {
@@ -139,6 +140,7 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
           ? <Members {...details} open={setDialog} />
           : <Sessions {...details} user={user} teacher={teacher} open={setDialog} />)}
     </section>
+    {course?.status === 'active' && (!teacher || tab === 'members') && <FacePanel key={course.id} courseId={course.id} user={user} teacher={teacher} />}
     {id !== null && <a className="back" href={home}>수업 목록으로 돌아가기</a>}
     {dialog && <CourseDialog spec={dialog} user={user} close={() => setDialog(undefined)}
       saved={() => dialog.method === 'DELETE' && dialog.path === '/courses/' + id ? location.replace(home) : reload()} />}

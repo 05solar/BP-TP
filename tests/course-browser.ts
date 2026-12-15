@@ -1,3 +1,4 @@
+import { illustration } from './fixtures.ts'
 import assert from 'node:assert/strict'
 import type { Browser, Page } from 'playwright-core'
 
@@ -123,6 +124,42 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
   await a.getByText('프로젝트 실습').click()
   await see(a,'미인증')
   await see(a,'인증 시간 내')
+  await button(a,'얼굴 등록')
+  await button(a,'카메라 켜기')
+  await button(a,'촬영')
+  const enroll = a.getByRole('button',{name:'얼굴 등록 요청',exact:true})
+  assert(await enroll.isDisabled())
+  await a.getByRole('checkbox').check()
+  await enroll.click()
+  await a.getByText('얼굴이 보이도록 다시 촬영하세요.').waitFor()
+  // Feed a synthetic camera frame through the existing capture and upload controls.
+  const frame = 'data:image/png;base64,' + (await illustration('a')).toString('base64')
+  await button(a,'재촬영')
+  await a.evaluate(`(async () => {
+    const img = new Image()
+    img.src = ${JSON.stringify(frame)}
+    await img.decode()
+    const ctx = CanvasRenderingContext2D.prototype
+    const original = ctx.drawImage
+    ctx.drawImage = function(source,...args) {
+      if (!(source instanceof HTMLVideoElement)) return original.call(this,source,...args)
+      ctx.drawImage = original
+      return original.call(this,img,0,0,this.canvas.width,this.canvas.height)
+    }
+  })() `)
+  await button(a,'촬영')
+  await enroll.click()
+  await a.getByText(/새 후보가 승인 대기/).waitFor()
+  await t.getByRole('button',{name:/^수강생/}).click()
+  await button(t,'후보 사진 보기')
+  await t.getByAltText('대면 확인용 후보 사진').waitFor()
+  assert(await t.getByRole('button',{name:'얼굴 승인'}).isDisabled())
+  await t.getByRole('checkbox').check()
+  await button(t,'얼굴 승인')
+  await see(t,'승인 대기 중인 학생이 없습니다.')
+  await button(a,'등록 상태 갱신')
+  await see(a,'승인된 기준 얼굴이 있습니다.')
+  await button(t,'수업 회차')
   await button(a,'촬영·위치 점검')
   await button(a,'카메라 켜기')
   await button(a,'촬영')

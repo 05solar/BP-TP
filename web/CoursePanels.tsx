@@ -131,7 +131,6 @@ export function Sessions({ course, rows, teacher, open, user }: Controls & { row
       {!teacher && s.status === 'open' && <small>{!s.eligible ? '개설 당시 수강 명단에 포함되지 않았어요.' :
         inWindow(s,now) ? '인증 시간 내' : '인증 시간 외'}</small>}
       {teacher && active && actions(s)}
-      {!teacher && <small>얼굴 등록 상태 · 미등록 (등록 기능 준비 중)</small>}
       {!teacher && s.eligible && inWindow(s,now) && <div>
         <button onClick={() => setSelected(selected === s.id ? undefined : s.id)}>
           {selected === s.id ? '점검 닫기' : '촬영·위치 점검'}</button>
