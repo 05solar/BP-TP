@@ -1,5 +1,16 @@
 # 자료 활용과 작성 범위
 
+## 02단계
+
+OpenAI Codex가 사용자 프롬프트와 이전 실행 결과를 바탕으로 화면·데이터·권한·판정·API·패턴 설계 문서를 작성했다. 초기 위치 설정, 보관 기간, 수업별 승인, 신청 절차, 충돌 처리 순서는 프로젝트 설계 선택이다. Firebase 공식 문서는 동작 제약을 대조하는 데 사용했다. 학생의 직접 구현 기여와 실서비스 검증은 후속 기록 대상이다.
+
+| 공식 자료 | 반영 범위 |
+|---|---|
+| [Custom claims](https://firebase.google.com/docs/auth/admin/custom-claims), [토큰 확인](https://firebase.google.com/docs/auth/admin/verify-id-tokens), [세션 관리](https://firebase.google.com/docs/auth/admin/manage-sessions) | 기존 claim 보존, 새 토큰 발급 및 회수 확인 절차 |
+| [Rules 조건](https://firebase.google.com/docs/firestore/security/rules-conditions), [필드별 제어](https://firebase.google.com/docs/firestore/security/rules-fields), [쿼리](https://firebase.google.com/docs/firestore/security/rules-query) | 서버 인가, 문서 분리, 조회 범위 제한 |
+| [트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions), [삭제](https://firebase.google.com/docs/firestore/manage-data/delete-data), [TTL](https://firebase.google.com/docs/firestore/ttl) | 재시도 시 부작용 분리, 하위 문서 정리, 만료 시각 직접 검사 |
+| [Mermaid](https://mermaid.js.org/) 12.4.1, 기존 Playwright Core | 로컬 Chrome에서 문서 그림 세 개를 렌더링했다. Mermaid는 검증용 임시 폴더에만 두었다 |
+
 ## 01단계
 
 - 사용자가 제공한 단계별 프롬프트, 안내문 정리, Term_Project_안내문 (1).pdf 8쪽을 대조해 필수 요건과 서비스 선택을 구분했다. 원문과 개인 경로는 Git에 추가하지 않았다.
