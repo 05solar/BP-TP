@@ -77,3 +77,6 @@
   .pair label { font-size: 14px }
   .item > div:first-child { min-width: 100% }
 }
+.capture-panel { margin-top: 12px; background: #f3f7fd; padding: 14px; border-radius: 12px }
+.capture-panel p { font-size: 14px; line-height: 1.6 }
+.capture-panel video, .capture-panel img { max-width: 100%; max-height: 320px; border-radius: 10px; margin-top: 8px }

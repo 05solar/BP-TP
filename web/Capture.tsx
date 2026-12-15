@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react'
+import type { User } from 'firebase/auth'
+import { api, message } from './firebase'
+import { locationCheck } from './checks'
+
+const verdict: Record<string,string> = {
+  INVALID_LOCATION: '측정값을 읽을 수 없어요. 위치를 다시 측정하세요.',
+  LOCATION_INACCURATE: '위치 정확도가 부족해요. 창가나 실외에서 다시 측정하세요.',
+  LOCATION_STALE: '위치 측정 시각을 확인하고 다시 측정하세요.',
+  WINDOW_CLOSED: '인증 가능 시간이 지났거나 회차가 닫혔어요.',
+  OUT_OF_RANGE: '허용 반경 밖이에요. 지정 장소에서 다시 측정하세요.',
+}
+
+export function Capture({ user, path }: { user: User; path: string }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const stream = useRef<MediaStream | null>(null)
+  const generation = useRef(0)
+  const [phase, setPhase] = useState<'idle'|'waiting'|'live'>('idle')
+  const [photo, setPhoto] = useState('')
+  const [cameraStatus, setCameraStatus] = useState('')
+  const [locationStatus, setLocationStatus] = useState('')
+  const [measuring, setMeasuring] = useState(false)
+  function release() {
+    stream.current?.getTracks().forEach(t => t.stop())
+    stream.current = null
+    if (video.current) video.current.srcObject = null
+  }
+  useEffect(() => {
+    const leave = () => { generation.current++; release(); setPhase('idle'); setPhoto(''); setMeasuring(false); setLocationStatus('') }
+    window.addEventListener('pagehide', leave)
+    return () => { generation.current++; release(); window.removeEventListener('pagehide',leave) }
+  }, [])
+  async function start() {
+    if (phase !== 'idle') return
+    const current = generation.current
+    setPhase('waiting')
+    setCameraStatus('')
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported')
+      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal:'user' } }, audio:false })
+      if (current !== generation.current || !video.current) { media.getTracks().forEach(t => t.stop()); return }
+      stream.current = media
+      video.current.srcObject = media
+      setPhoto('')
+      await video.current.play()
+      if (current === generation.current) setPhase('live')
+    } catch (e) {
+      if (current !== generation.current) return
+      release()
+      setPhase('idle')
+      setCameraStatus(e instanceof DOMException && e.name === 'NotAllowedError'
+        ? '카메라 권한을 허용한 후 다시 시도하세요.' : '카메라 연결과 브라우저 권한을 확인하세요.')
+    }
+  }
+  function shoot() {
+    const v = video.current
+    if (!v?.videoWidth || !v.videoHeight) return setCameraStatus('영상 준비 중이에요. 잠시 후 다시 촬영하세요.')
+    const canvas = document.createElement('canvas')
+    canvas.width = v.videoWidth
+    canvas.height = v.videoHeight
+    const context = canvas.getContext('2d')
+    if (!context) return setCameraStatus('사진을 만들 수 없어요.')
+    context.drawImage(v,0,0)
+    setPhoto(canvas.toDataURL('image/jpeg',0.85))
+    setCameraStatus('촬영했어요. 사진을 확인하세요.')
+    release()
+    setPhase('idle')
+  }
+  async function measure() {
+    const current = generation.current
+    setMeasuring(true)
+    setLocationStatus('현재 위치를 측정하고 있어요.')
+    try {
+      const position = await locationCheck()
+      if (current !== generation.current) return
+      const {latitude,longitude,accuracy} = position.coords
+      const r = await api<{code:string; distance?:number; timeStatus?:string}>(path + '/location-check',user,
+        {latitude,longitude,accuracy,timestamp:position.timestamp},'POST')
+      if (current !== generation.current) return
+      const result = r.code === 'OK' ? '위치 조건 충족 · ' + (r.timeStatus === 'late' ? '지각 시간대' : '출석 시간대') : verdict[r.code]
+      setLocationStatus((result ?? '다시 측정하세요.') + ' · 정확도 ' + Math.ceil(accuracy) + 'm' +
+        (r.distance === undefined ? '' : ' · 지정 장소까지 ' + Math.round(r.distance) + 'm'))
+    } catch (e) {
+      if (current === generation.current) setLocationStatus(e instanceof Error && !(e instanceof TypeError) ? e.message : message(e))
+    } finally { if (current === generation.current) setMeasuring(false) }
+  }
+  return <section className="capture-panel">
+    <p>사진은 이 화면에서 확인하고 위치는 서버에서 점검합니다. 출석 기록은 생성되지 않습니다.</p>
+    <video ref={video} muted playsInline hidden={phase === 'idle'} aria-label="전면 카메라 미리보기" />
+    {photo && <img src={photo} alt="방금 촬영한 사진" />}
+    <div className="actions">
+      {phase === 'live' ? <><button onClick={shoot}>촬영</button>
+        <button className="secondary" onClick={() => { release(); setPhase('idle') }}>카메라 끄기</button></> :
+        <button onClick={start} disabled={phase === 'waiting'}>{phase === 'waiting' ? '카메라 준비 중…' : photo ? '재촬영' : '카메라 켜기'}</button>}
+      <button className="secondary" disabled={measuring} onClick={measure}>{measuring ? '측정 중…' : '현재 위치 측정'}</button>
+    </div>
+    <p role="status">{cameraStatus}</p><p role="status">{locationStatus}</p>
+  </section>
+}

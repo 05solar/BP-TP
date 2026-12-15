@@ -6,7 +6,8 @@ type Credentials = { email: string; password: string }
 export async function verifyCourseUI(browser: Browser, origin: string, student: Credentials, teacher: Credentials) {
   const t = await browser.newPage({ viewport: { width: 1280, height: 920 },
     geolocation: { latitude: 0, longitude: 0 }, permissions: ['geolocation'] })
-  const a = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  const a = await browser.newPage({ viewport: { width: 375, height: 812 },
+    geolocation: {latitude:1.5,longitude:-1.5,accuracy:5}, permissions:['geolocation','camera'] })
   const errors: string[] = []
   for (const page of [t,a]) {
     page.setDefaultTimeout(9000)
@@ -122,6 +123,20 @@ export async function verifyCourseUI(browser: Browser, origin: string, student: 
   await a.getByText('프로젝트 실습').click()
   await see(a,'미인증')
   await see(a,'인증 시간 내')
+  await button(a,'촬영·위치 점검')
+  await button(a,'카메라 켜기')
+  await button(a,'촬영')
+  await a.getByAltText('방금 촬영한 사진').waitFor()
+  await button(a,'재촬영')
+  await a.waitForFunction('document.querySelector("video")?.srcObject?.active')
+  await a.evaluate('window.checkTrack=document.querySelector("video").srcObject.getTracks()[0]')
+  await button(a,'현재 위치 측정')
+  await a.getByText(/위치 조건 충족/).waitFor()
+  await a.context().setGeolocation({latitude:1.5,longitude:-1.5,accuracy:90})
+  await button(a,'현재 위치 측정')
+  await a.getByText(/위치 정확도가 부족/).waitFor()
+  await button(a,'점검 닫기')
+  assert.equal(await a.evaluate('window.checkTrack.readyState'),'ended')
   assert.equal(await a.getByText(/위도|경도|개설 명단/).count(),0)
   assert(await a.evaluate('document.documentElement.scrollWidth <= innerWidth'))
   await a.screenshot({path:'.private/stage4-student.png',fullPage:true})

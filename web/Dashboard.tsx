@@ -137,7 +137,7 @@ export function Dashboard({ account, path, emulators, user }: SignedIn & { accou
             </div><span className={'badge ' + c.status}>{c.status === 'draft' ? '초안' : c.status === 'archived' ? '보관' : '운영 중'}</span><ChevronRight /></a>)}
         </> : details && (tab === 'members'
           ? <Members {...details} open={setDialog} />
-          : <Sessions {...details} teacher={teacher} open={setDialog} />)}
+          : <Sessions {...details} user={user} teacher={teacher} open={setDialog} />)}
     </section>
     {id !== null && <a className="back" href={home}>수업 목록으로 돌아가기</a>}
     {dialog && <CourseDialog spec={dialog} user={user} close={() => setDialog(undefined)}

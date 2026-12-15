@@ -9,7 +9,7 @@ type Credentials = { email: string; password: string }
 export async function verifyBrowser(base: string, student: Credentials, teacher: Credentials) {
   const web = await preview({ preview: { port: 4193, host: '127.0.0.1', proxy: { '/api': base } } })
   const origin = 'http://127.0.0.1:4193'
-  const browser = await chromium.launch({ channel: 'chrome' })
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream'] })
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
     const errors: string[] = []

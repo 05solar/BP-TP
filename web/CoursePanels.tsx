@@ -3,6 +3,8 @@ import { Copy, Plus } from 'lucide-react'
 import { inWindow, transition, type Course, type Member, type JoinRequest, type Action } from '../shared/courses'
 import { koreanTime, type DialogSpec } from './CourseDialog'
 import type { SessionRow } from './Dashboard'
+import { Capture } from './Capture'
+import type { User } from 'firebase/auth'
 
 type Controls = { course: Course; open: (dialog: DialogSpec) => void }
 const label = { draft: '초안', open: '진행 중', closed: '종료', cancelled: '취소' }
@@ -67,10 +69,11 @@ export function Members({ course, open, requests, members }: Controls & { reques
   </section>
 }
 
-export function Sessions({ course, rows, teacher, open }: Controls & { rows: SessionRow[]; teacher: boolean }) {
+export function Sessions({ course, rows, teacher, open, user }: Controls & { rows: SessionRow[]; teacher: boolean; user: User }) {
   const path = '/courses/' + course.id + '/sessions'
   const active = course.status === 'active'
   const [now, setNow] = useState(Date.now)
+  const [selected, setSelected] = useState<string>()
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(interval)
@@ -128,6 +131,12 @@ export function Sessions({ course, rows, teacher, open }: Controls & { rows: Ses
       {!teacher && s.status === 'open' && <small>{!s.eligible ? '개설 당시 수강 명단에 포함되지 않았어요.' :
         inWindow(s,now) ? '인증 시간 내' : '인증 시간 외'}</small>}
       {teacher && active && actions(s)}
+      {!teacher && <small>얼굴 등록 상태 · 미등록 (등록 기능 준비 중)</small>}
+      {!teacher && s.eligible && inWindow(s,now) && <div>
+        <button onClick={() => setSelected(selected === s.id ? undefined : s.id)}>
+          {selected === s.id ? '점검 닫기' : '촬영·위치 점검'}</button>
+        {selected === s.id && <Capture user={user} path={path + '/' + s.id} />}
+      </div>}
     </article>)}
   </>
 }
