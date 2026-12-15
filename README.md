@@ -63,7 +63,8 @@ npm run teacher -- --emulators demo-bp-tp grant-teacher UID
 | 명령 | 실행 조건과 결과 |
 |---|---|
 | `npm run check` | 웹·서버·테스트 타입 검사 |
-| `npm test` | 상태 API, 코사인 유사도, 모델 해시 오류 테스트 |
+| `npm run lint` | 웹·서버 타입 및 미사용 선언 검사 |
+| `npm test` | 거리·시간·상태 전이·판정 정책·입력 체인·실제 얼굴 검출 및 모델 오류 검사 |
 | `npm run test:browser` | 개발 서버 실행 중 로컬 Chrome 필요. Playwright 격리 세션에서 가상 장치로 권한, 종료, 네트워크, 화면 폭, API 복구 확인 |
 | `npm run test:emulators` | 개발 서버를 끈 뒤 실행. Auth·Firestore 에뮬레이터와 임시 API로 프로필, 권한, 직접 요청, 교수 관리 명령 검증 |
 | `npm run test:auth` | 개발 서버를 끈 뒤 실행. 빌드·에뮬레이터 검증과 Chrome 로그인·권한·수업 운영 화면 검사(4193)를 함께 수행 |
