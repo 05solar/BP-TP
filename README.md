@@ -94,6 +94,42 @@ try { npm.cmd run face:poc } finally { Remove-Item Env:FACE_SAMPLE_DIR }
 
 ## 진행 문서
 
+### JCloud 배포와 재시작
+
+외부 배포는 접속 정보 확인 대기 중이다. 아래 구성은 Linux VM, systemd, Caddy를 사용할 수 있을 때 적용한다. Caddy가 HTTPS와 정적 파일을 제공하고 같은 원점의 `/api`를 루프백 API로 전달한다. `/student` 같은 하위 경로는 index.html로 열리고 없는 API와 정적 자산은 404를 반환한다. 할당 환경이 관리형이면 이 경로·포트·재시작 조건을 호스팅 설정에 대응시킨다. [Caddy 구성](deploy/Caddyfile) · [Caddy의 SPA와 API 구성 예시](https://caddyserver.com/docs/caddyfile/patterns)
+
+1. DNS를 할당 VM에 연결하고 외부 TCP 80·443, 서버에서 Firebase·모델 저장소로 나가는 HTTPS를 허용한다. API는 127.0.0.1:3000에서만 수신한다. Caddy용 도메인과 인증서 저장소를 재시작 후에도 유지한다.
+2. 운영 Firebase 프로젝트에 웹 앱과 기본 Firestore 데이터베이스를 만들고 Authentication의 Email/Password를 활성화한다. 승인 도메인에 실제 서비스 호스트를 추가한다. 권한 있는 CLI에서 대상 ID를 확인하고 `npx --no-install firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT_ID"`를 실행한다. 색인 준비 상태와 TTL 정책을 콘솔에서 확인한다.
+3. 검토한 커밋을 새 릴리스 디렉터리에 체크아웃하고 Linux 호스트에서 Node 24.18.0·npm 11.16.0으로 `npm ci && npm run models && npm run build && node scripts/check-web-build.ts && npm run face:poc`를 실행한다. 이 호스트에서 네이티브 CPU 추론까지 통과한 릴리스를 `/srv/attendance/current`가 가리키도록 설정한다. Caddy에는 dist/web 읽기 권한, 전용 서비스 사용자 attendance에는 릴리스 및 서버 자격 읽기 권한을 부여한다.
+4. `/etc/attendance/api.env`는 관리자만 수정하도록 둔다. `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_AUTH_DOMAIN`은 해당 웹 앱의 공개 설정이다. 서버는 Application Default Credentials로 Auth 관리·Firestore 접근을 수행한다. 파일 인증을 쓸 때만 `GOOGLE_APPLICATION_CREDENTIALS`에 웹 루트 밖의 보호된 자격 파일 경로를 지정한다. 에뮬레이터 변수는 비워 둔다. [Admin SDK 인증](https://firebase.google.com/docs/admin/setup)
+5. 전용 VM에서 아래 명령을 사용한다. 기존 사이트가 있는 Caddy에는 저장소의 사이트 블록만 병합한다. Caddy 서비스에 `systemctl edit caddy`로 `[Service]` 아래 `Environment=ATTENDANCE_DOMAIN=실제호스트`를 설정한다. Node는 서비스의 PATH에서도 실행되어야 한다. Caddy는 인증서를 자동 발급·갱신한다. 프록시 본문 한도는 3 MiB, API의 사진 한도는 2 MiB, 프록시 응답 헤더 대기는 45초다. [서비스 유닛](deploy/attendance.service)
+
+```sh
+sudo install -m 644 deploy/attendance.service /etc/systemd/system/attendance.service
+sudo install -m 644 deploy/Caddyfile /etc/caddy/Caddyfile
+sudo env ATTENDANCE_DOMAIN="$ATTENDANCE_DOMAIN" caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl daemon-reload
+sudo systemctl enable attendance caddy
+sudo systemctl restart attendance caddy
+systemctl is-active attendance caddy
+curl --fail http://127.0.0.1:3000/api/health
+node scripts/check-deployment.ts "https://$ATTENDANCE_DOMAIN" "$FIREBASE_PROJECT_ID"
+```
+
+운영 API는 모델 해시·CPU 런타임과 Firestore 읽기 확인 후 포트를 연다. 시작 실패 시 `journalctl -u attendance -n 50`로 확인한다. 재시작은 `sudo systemctl restart attendance`, 릴리스 복구는 이전에 검증한 릴리스로 current를 되돌린 후 같은 명령을 사용한다. 외부 확인 명령은 로그인 정보 없이 TLS, 하위 경로, 권한 헤더, 공개 프로젝트 ID, 비로그인 401, 없는 API 404를 검사한다.
+
+### 채점용 계정과 현장 시연
+
+1. 관리자가 전용 Auth 계정 네 개를 만든다. 실제 교수 A/B의 시연용 UID를 각각 `npm run teacher -- --live PROJECT_ID grant-teacher UID`로 지정하고 다시 로그인한다. 학생 A/B는 기본 학생 역할로 둔다. 네 계정에서 이름을, 학생 계정에서 서로 다른 시연 학번을 등록한다. 관리 명령은 운영 환경 변수와 ADC가 적용된 셸에서 실행한다. 비밀번호는 LMS 비공개 제출란에서만 전달한다.
+2. `node scripts/seed-demo.ts --live PROJECT_ID TEACHER_A_UID TEACHER_B_UID STUDENT_A_UID STUDENT_B_UID`로 각 교수와 해당 학생의 **채점 연습 A·B** 수업을 만든다. 연습용 종료 회차의 결석을 정정하고 학생 화면에서 반영을 확인할 수 있다. 동일 UID 조합으로 재실행하면 기존 자료와 정정을 유지한다. 교수 B·학생 B로 A 수업의 상세 주소를 열면 접근이 거절된다.
+3. 교수 A와 학생 A는 별도 브라우저 또는 기기에서 로그인한다. 교수 A는 **채점 연습 A**에 새 회차를 만들고 현재 위치로 장소를 지정한다. 시작은 현재보다 조금 전, 지각·종료는 현재 이후로 정하고 저장한 뒤 회차를 개설한다. 학생 A는 이 수업의 활성 명단에 이미 포함되어 있다.
+4. 외부 HTTPS에 접속한 학생이 동의 후 **본인 얼굴**을 등록한다. 교수는 학생과 사진을 대면 확인하고 승인한다. 학생은 승인 상태를 갱신한 뒤 현장에서 카메라와 위치를 허용하고 출석을 제출한다. 위치 권한 거절 시 설정에서 다시 허용하고, 정확도가 낮다고 표시되면 밝고 측위가 가능한 곳에서 재측정한다. 반경 밖이면 장소 설정과 실제 위치를 확인한다.
+5. 교수는 회차 출석부를, 학생은 본인 결과를 확인한다. 교수 정정 시 사유를 입력하고 학생 화면의 변경·새로고침·로그아웃 후 재로그인을 확인한다. 얼굴 등록을 원하지 않는 채점자는 연습 회차에서 권한·조회·정정을 확인하고 동의한 참여자의 시연으로 얼굴 흐름을 확인할 수 있다. 채점 종료 뒤 운영 담당자가 테스트 계정 접근과 얼굴 보관 상태를 정리한다.
+
+채점 기간에는 운영 담당자가 VM·DNS·인증서·Firebase와 예산을 유지하고 재부팅 후 서비스 상태 및 외부 HTTPS 점검을 수행한다. 담당자와 유지 종료일은 배포 기관 또는 제출자의 지정 대기 상태다. [실제 확인 범위](docs/VERIFICATION.md)
+
+### 프로젝트 문서
+
 - [단계별 현황과 외부 준비 사항](docs/PROGRESS.md)
 - [요구사항 추적표](docs/REQUIREMENTS.md)
 - [기술 선택과 한계](docs/DECISIONS.md)
