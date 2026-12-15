@@ -11,7 +11,7 @@ const verdict: Record<string,string> = {
   OUT_OF_RANGE: '허용 반경 밖이에요. 지정 장소에서 다시 측정하세요.',
 }
 
-import { submitAttendance, type Challenge } from './check-in'
+import { attendanceFacade, type Challenge } from './check-in'
 import { submitPhoto } from './face-client'
 
 export function Capture({ user, path, enrollment, attendance, onSaved }: { user: User; path: string; attendance?:boolean; enrollment?: boolean; onSaved?: () => void }) {
@@ -37,7 +37,7 @@ export function Capture({ user, path, enrollment, attendance, onSaved }: { user:
         const issued = challenge.current
         challenge.current = null
         setCameraStatus('위치 측정 및 출석 확인 중…')
-        setCameraStatus(await submitAttendance(path,user,issued,photo))
+        setCameraStatus(await attendanceFacade.submit(path,user,issued,photo))
         onSaved?.()
         return
       }
@@ -65,7 +65,7 @@ export function Capture({ user, path, enrollment, attendance, onSaved }: { user:
     setPhase('waiting')
     setCameraStatus('')
     try {
-      if (attendance) challenge.current = await api<Challenge>(path + '/challenges',user,{},'POST')
+      if (attendance) challenge.current = await attendanceFacade.begin(path,user)
       if (current !== generation.current) return
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported')
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal:'user' } }, audio:false })

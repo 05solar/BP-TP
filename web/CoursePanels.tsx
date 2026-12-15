@@ -3,7 +3,7 @@ import { Copy, Plus } from 'lucide-react'
 import { inWindow, transition, type Course, type Member, type JoinRequest, type Action } from '../shared/courses'
 import { koreanTime, type DialogSpec } from './CourseDialog'
 import type { SessionRow } from './Dashboard'
-import { checkResult } from './check-in'
+import { attendanceFacade } from './check-in'
 import { message } from './firebase'
 import { AttendancePanel } from './AttendancePanel'
 import { Capture } from './Capture'
@@ -149,7 +149,7 @@ export function Sessions({ course, rows, teacher, open, user, reload }: Controls
           setSelected(undefined); setChecking(checking === s.id ? undefined : s.id)
         }}>{checking === s.id ? '인증 닫기' : '출석 인증 시작'}</button>}
         <button className="secondary" onClick={async () => {
-          try { const result = await checkResult(path + '/' + s.id,user); setResults(v => ({...v,[s.id]:result})) }
+          try { const result = await attendanceFacade.result(path + '/' + s.id,user); setResults(v => ({...v,[s.id]:result})) }
           catch (e) { setResults(v => ({...v,[s.id]:message(e)})) }
         }}>서버 결과 조회</button>
       </div>}
