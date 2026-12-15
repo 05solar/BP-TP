@@ -4,7 +4,7 @@
 
 04단계 기준 `GET /api/health`, 웹 설정 `GET /api/config`, P01~P02, C01~C05, M01~M06, S01~S09를 구현했다. 목록은 한 번에 반환하고 nextCursor는 null이다. C01은 학생의 활성 수업과 별도 pending 목록, 교수의 담당 수업과 summary를 제공한다. 가입·로그인·로그아웃·인증 상태 복원은 Firebase 웹 SDK를 사용한다. API는 로그인 비밀번호를 받지 않는다.
 
-04단계 범위에서는 과거 수강 이력, 얼굴 데이터 삭제 연동, 자동 종료·결석 확정, 페이지 단위 조회를 구현하지 않았다. 학생 회차의 eligible은 개설 시점 수강 기간 일치 여부이고 canCheckIn은 이에 서버 시간 창까지 적용한 값이다. 얼굴·위치 판정 및 출석 성공을 뜻하지 않는다. 개설·종료·취소는 UUID v4 키와 버전이 필수이며, 종료 응답은 현재 closed와 version이다. 아직 얼굴 자료가 없는 04단계의 명령 영수증은 버전과 사유의 SHA-256 해시를 사용한다. 사진 제출용 HMAC은 추후 별도 적용한다.
+04단계 범위에서는 과거 수강 이력, 얼굴 데이터 삭제 연동, 자동 종료·결석 확정, 페이지 단위 조회를 구현하지 않았다. 학생 회차의 eligible은 개설 시점 수강 기간 일치 여부이고 canCheckIn은 이에 서버 시간 창까지 적용한 값이다. 얼굴·위치 판정 및 출석 성공을 뜻하지 않는다. 개설·종료·취소는 UUID v4 키와 버전이 필수이며, 종료 응답은 현재 closed와 version이다. 아직 얼굴 자료가 없는 04단계의 명령 영수증은 버전과 사유의 SHA-256 해시를 사용한다. 07단계 A02는 파일 바이트와 정규화된 입력의 해시에 서버 전용 HMAC을 적용한다. 키는 최초 사용 시 트랜잭션으로 생성해 클라이언트 접근이 차단된 serverSecrets/checkInMac에 보관한다.
 
 ## 공통 형식
 
@@ -78,6 +78,8 @@
 | A04 | `GET S/attendance/me` | 본인, 과거 수강 이력 포함 | 최신 최종 결과 또는 null, 회차 취소 표시 |
 | A05 | `POST S/attendance/{uid}/corrections` | 담당 교수, 키 필수, status, reason, expectedVersion | 바뀐 최종 결과, eventId. 감사와 함께 커밋 |
 | A06 | `GET S/attendance/{uid}/corrections` | 담당 교수 | 변경 전후, 사유, 처리 교수 UID·시각·요청 ID 목록 |
+
+07단계에서 A01~A04를 구현했다. 서버는 챌린지를 수강생·회차당 1분에 5개까지 발급한다. 판정 시각은 multipart 본문 수신이 끝난 시각이며 measuredAt은 브라우저 측정 시각의 Unix 밀리초다. 요청 결과의 status는 당시 값이며 A04는 정정까지 반영한 현재 값이다. A03은 24시간 이내 원래 요청의 키로 조회한다.
 
 A02의 metadata는 `{challengeId, nonce, location: {latitude, longitude, accuracyM, measuredAt}}`이다. 실시간 화면은 [읽기 권한 표](DATA.md)에 따라 교수가 한 회차의 attendance 컬렉션, 학생이 각 회차 본인 문서만 구독한다. 학생은 C01 → S01 → A04로 이력을 구성한다. 이 문서의 ID는 API 내부 식별자다.
 
