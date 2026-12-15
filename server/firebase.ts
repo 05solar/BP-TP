@@ -22,7 +22,7 @@ export function connectAdmin(emulators: boolean) {
     const { FIREBASE_PROJECT_ID: projectId, FIREBASE_API_KEY: apiKey,
       FIREBASE_APP_ID: appId, FIREBASE_AUTH_DOMAIN: authDomain } = env
     if (!projectId || projectId.startsWith('demo-') || !apiKey || !authDomain || !appId ||
-        env.FIRESTORE_EMULATOR_HOST || env.FIREBASE_AUTH_EMULATOR_HOST ||
+        Object.keys(env).some(key => key.endsWith('_EMULATOR_HOST') && env[key]) ||
         (env.GCLOUD_PROJECT && env.GCLOUD_PROJECT !== projectId)) {
       throw new Error('Firebase 운영 설정을 확인하세요. 로컬 개발은 npm run dev를 사용하세요.')
     }

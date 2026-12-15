@@ -10,6 +10,11 @@ export const photoLimit = 2 * 1024 * 1024
 export const photoTooLarge = () => new ApiFailure(413, 'FILE_TOO_LARGE', '사진은 2MB 이하여야 합니다.')
 let engine: ReturnType<typeof loadFaceModels> | undefined
 
+export function readyFaceModels() {
+  engine ??= loadFaceModels().catch(error => { engine = undefined; throw error })
+  return engine
+}
+
 export interface FaceVerifier {
   describe(bytes:Buffer, enrollment?:boolean):Promise<{ embedding:number[]; photoBytes:Buffer | undefined }>
   matches(reference:number[], observed:number[]):boolean
@@ -27,8 +32,7 @@ async function describe(bytes: Buffer, enrollment = false) {
   const photo = await sharp(bytes).autoOrient().resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: 82 }).toBuffer().catch(() => { throw decode() })
   if (enrollment && photo.length > 900000) throw photoTooLarge()
-  engine ??= loadFaceModels().catch(e => { engine = undefined; throw e })
-  const result = await engine.then(e => e.extract(photo)).catch(() => {
+  const result = await readyFaceModels().then(e => e.extract(photo)).catch(() => {
     throw new ApiFailure(503, 'MODEL_UNAVAILABLE', '얼굴 모델을 사용할 수 없습니다.')
   })
   if (!result.count) throw new ApiFailure(422, 'FACE_MISSING', '얼굴이 보이도록 다시 촬영하세요.')

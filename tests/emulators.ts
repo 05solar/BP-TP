@@ -188,6 +188,18 @@ try {
     await denied(deleteDoc(ref))
   }
   assert((await event.ref.get()).exists)
+  const seed = () => execFileSync(process.execPath, ['scripts/seed-demo.ts','--emulators',config.projectId,t.uid,other.uid,a.uid,b.uid],
+    {stdio:'pipe',timeout:20000})
+  seed()
+  const practice = db.doc('courses/grading-demo-a/sessions/practice/attendance/'+a.uid)
+  assert.equal((await practice.get()).get('status'),'absent')
+  await practice.update({status:'excused',version:2})
+  seed()
+  assert.equal((await practice.get()).get('version'),2)
+  await api('/courses/grading-demo-b',t.token,403)
+  await api('/courses/grading-demo-a',b.token,403)
+  await denied(read(a.store,'deploymentSeeds/grading-v1'))
+  console.log('Demo seed OK: isolated courses and repeat execution preserves edits')
   role(other.uid, false)
   await denied(read(other.store, 'courses/c2'))
   await api('/me', other.token, 401)

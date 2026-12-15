@@ -3,8 +3,14 @@ import { connectAdmin } from './firebase.ts'
 
 import { closeDueSessions } from './finalize.ts'
 import { purgeExpiredFaces } from './face-store.ts'
+import { readyFaceModels } from './face-verifier.ts'
 
 const services = connectAdmin(process.argv.includes('--emulators'))
+if (!services.config.emulators) {
+  await readyFaceModels()
+  // The worker needs live Firestore access before it can serve attendance traffic.
+  await services.db.collection('teacherAccess').limit(1).select().get()
+}
 async function clean() {
   try { await purgeExpiredFaces(services.db) }
   catch { console.error('얼굴 자료 만료 정리를 재시도합니다.') }
