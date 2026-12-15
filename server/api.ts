@@ -1,11 +1,17 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import type { Health } from '../shared/health.ts'
-import type { ApiError, Session } from '../shared/account.ts'
+import type { ApiError } from '../shared/account.ts'
 import type { Services } from './firebase.ts'
-import { ApiFailure, authenticate, courseFor, coursesFor, invalid, saveProfile } from './accounts.ts'
+import { ApiFailure, authenticate, forbidden, invalid, saveProfile } from './accounts.ts'
+import {
+  assertOwner, changeCourse, changeMember, courseFor, coursesFor, createCourse, list, peopleFor,
+  readSessions, requestSeat, teacherOnly, type Body,
+} from './courses.ts'
+import { changeSession, newSession } from './sessions.ts'
 
-async function readProfile(req: IncomingMessage) {
+async function readBody(req: IncomingMessage): Promise<Body> {
+  if (!req.headers['transfer-encoding'] && !Number(req.headers['content-length'])) return {}
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw invalid()
   const parts: Buffer[] = []
   let length = 0
@@ -16,44 +22,104 @@ async function readProfile(req: IncomingMessage) {
   }
   try {
     const body = JSON.parse(Buffer.concat(parts).toString('utf8'))
-    if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>
+    if (body && typeof body === 'object' && !Array.isArray(body)) return body
   } catch { /* 아래에서 공통 입력 오류로 처리 */ }
   throw invalid()
 }
 
+const missing = () => new ApiFailure(404, 'NOT_FOUND', '요청한 경로가 없습니다.')
+
 async function route(req: IncomingMessage, res: ServerResponse, services?: Services) {
-  const path = req.url
-  const profile = path === '/api/me/profile'
-  const course = /^\/api\/courses\/([a-zA-Z0-9_-]{1,128})(\/sessions)?$/.exec(path ?? '')
-  if (!course && !profile && !['/api/health', '/api/config', '/api/me', '/api/courses'].includes(path ?? '')) {
-    throw new ApiFailure(404, 'NOT_FOUND', '요청한 경로가 없습니다.')
-  }
-  const method = profile ? 'PUT' : 'GET'
-  if (req.method !== method) {
-    res.setHeader('Allow', method)
+  const path = req.url ?? ''
+  const method = req.method
+  const courseRoute = path === '/api/courses' || path.startsWith('/api/courses/')
+  if (!courseRoute && !['/api/me/profile', '/api/health', '/api/config', '/api/me'].includes(path)) throw missing()
+  if (!courseRoute && method !== (path === '/api/me/profile' ? 'PUT' : 'GET')) {
+    res.setHeader('Allow', path === '/api/me/profile' ? 'PUT' : 'GET')
     throw new ApiFailure(405, 'METHOD_NOT_ALLOWED', '허용되지 않는 요청입니다.')
   }
-  if (!profile && (req.headers['transfer-encoding'] || Number(req.headers['content-length']) > 0)) throw invalid()
+  if ((method === 'GET' || method === 'DELETE') &&
+      (req.headers['transfer-encoding'] || Number(req.headers['content-length']) > 0)) throw invalid()
   if (path === '/api/health') return { status: 'ok' } satisfies Health
   if (!services) throw new Error('API not configured')
   if (path === '/api/config') return { data: services.config }
   const account = await authenticate(services, req.headers.authorization)
   if (path === '/api/me') return { data: account }
-  if (profile) {
-    const data = await saveProfile(services, account, await readProfile(req))
+  if (path === '/api/me/profile') {
+    const data = await saveProfile(services, account, await readBody(req))
     res.statusCode = data.version === 1 ? 201 : 200
     return { data }
   }
   if (!account.profile) throw new ApiFailure(403, 'PROFILE_REQUIRED', '먼저 프로필을 등록해 주세요.')
-  if (!course) return { data: { items: await coursesFor(services, account), nextCursor: null } }
-  const current = await courseFor(services, account, course[1])
-  if (!course[2]) return { data: current }
-  const sessions = await services.db.collection('courses').doc(current.id).collection('sessions').get()
-  const items: Session[] = sessions.docs
-    .filter(s => account.role === 'teacher' || s.get('status') !== 'draft')
-    .map(s => ({ id: s.id, number: s.get('number'), placeName: s.get('placeName'), status: s.get('status') }))
-    .sort((a,b) => a.number - b.number)
-  return { data: { items, nextCursor: null } }
+  const parts = path.split('/').slice(3)
+  if (parts.length > 4 || parts.some(p => !/^[a-zA-Z0-9_-]{1,128}$/.test(p))) throw missing()
+  const [id, kind, target, action] = parts
+  const created = (data: unknown) => { res.statusCode = 201; return { data } }
+  if (!id) {
+    if (method === 'GET') return { data: await coursesFor(services, account) }
+    if (method === 'POST') return created(await createCourse(services, account, await readBody(req)))
+    throw missing()
+  }
+  const ref = services.db.collection('courses').doc(id)
+  if (method === 'GET') {
+    if (!kind) return { data: await courseFor(ref, account) }
+    if (kind === 'sessions' && !action) {
+      await courseFor(ref, account)
+      return { data: await readSessions(ref, account, target) }
+    }
+    assertOwner(await ref.get(), account)
+    if (!target && (kind === 'members' || kind === 'join-requests')) {
+      return { data: await peopleFor(ref, kind === 'join-requests') }
+    }
+    if (kind === 'sessions' && action === 'roster') {
+      const session = ref.collection('sessions').doc(target)
+      if (!(await session.get()).exists) throw missing()
+      const docs = await session.collection('roster').get()
+      return { data: list(docs.docs.map(d => ({
+        studentUid: d.id, studentNo: d.get('studentNo'), displayName: d.get('displayName'),
+      }))) }
+    }
+    throw missing()
+  }
+
+  const apply = kind === 'join-requests' && method === 'POST' && !target
+  const withdraw = kind === 'join-requests' && method === 'DELETE' && target === 'me' && !action
+  if (!apply && !withdraw) teacherOnly(account)
+  const body = await readBody(req)
+  if (method === 'DELETE' && !withdraw) {
+    const match = /^"([1-9]\d*)"$/.exec(req.headers['if-match'] ?? '')
+    if (!match) throw invalid()
+    body.expectedVersion = Number(match[1])
+  }
+  const data = await services.db.runTransaction(async tx => {
+    const course = await tx.get(ref)
+    if (apply || withdraw) {
+      if (Object.keys(body).length) throw invalid()
+      return requestSeat(tx, course, account, withdraw)
+    }
+    assertOwner(course, account)
+    const access = await tx.get(services.db.collection('teacherAccess').doc(account.uid))
+    if (access.get('active') !== true) throw forbidden()
+    if (!kind && (method === 'PATCH' || method === 'DELETE')) return changeCourse(tx, course, body, method === 'DELETE')
+    if (kind === 'members' && target && !action && method === 'PATCH') {
+      return changeMember(tx, course, target, body, false)
+    }
+    if (kind === 'join-requests' && action === 'decision' && method === 'POST') {
+      return changeMember(tx, course, target, body, true)
+    }
+    if (kind === 'sessions') {
+      if (!target && method === 'POST') return newSession(tx, course, body)
+      if (target && !action && (method === 'PATCH' || method === 'DELETE')) {
+        return changeSession(tx, course, target, method === 'PATCH' ? 'edit' : 'delete', body, account.uid)
+      }
+      if (target && method === 'POST' && ['open', 'close', 'cancel'].includes(action)) {
+        return changeSession(tx, course, target, action, body, account.uid, req.headers['idempotency-key'] as string)
+      }
+    }
+    throw missing()
+  })
+  if (method === 'DELETE') { res.statusCode = 204; return undefined }
+  return apply || (kind === 'sessions' && !target) ? created(data) : { data }
 }
 
 export function createApi(services?: Services) {

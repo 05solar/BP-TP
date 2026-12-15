@@ -1,6 +1,6 @@
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore'
 import type { Services } from './firebase.ts'
-import { studentNoPattern, validName, type Account, type Profile, type Course } from '../shared/account.ts'
+import { studentNoPattern, validName, type Account, type Profile } from '../shared/account.ts'
 
 export class ApiFailure extends Error {
   status: number
@@ -12,7 +12,7 @@ export class ApiFailure extends Error {
   }
 }
 export const invalid = () => new ApiFailure(400, 'INVALID_INPUT', '입력값을 확인해 주세요.')
-const forbidden = () => new ApiFailure(403, 'FORBIDDEN', '접근 권한이 없습니다.')
+export const forbidden = () => new ApiFailure(403, 'FORBIDDEN', '접근 권한이 없습니다.')
 const expired = () => new ApiFailure(401, 'UNAUTHENTICATED', '로그인이 필요합니다. 다시 로그인해 주세요.')
 
 function profileFrom(snapshot: DocumentSnapshot): Profile | null {
@@ -65,36 +65,4 @@ export async function saveProfile({ db }: Services, account: Account, body: Reco
     transaction.create(ref, { ...profile, createdAt: now, updatedAt: now })
     return profile
   })
-}
-
-function courseFrom(snapshot: DocumentSnapshot): Course {
-  return { id: snapshot.id, title: snapshot.get('title'), status: snapshot.get('status') }
-}
-
-export async function coursesFor({ db }: Services, account: Account) {
-  if (account.role === 'teacher') {
-    const owned = await db.collection('courses').where('teacherUid', '==', account.uid).get()
-    return owned.docs.map(courseFrom)
-  }
-  const memberships = await db.collectionGroup('members').where('studentUid', '==', account.uid).get()
-  const refs = memberships.docs
-    .filter(m => m.id === account.uid && m.get('status') === 'active' &&
-      /^courses\/[^/]+\/members\/[^/]+$/.test(m.ref.path))
-    .map(m => m.ref.parent.parent!)
-  if (!refs.length) return []
-  return (await db.getAll(...refs)).filter(c => c.exists && c.get('status') === 'active').map(courseFrom)
-}
-
-export async function courseFor({ db }: Services, account: Account, courseId: string) {
-  const ref = db.collection('courses').doc(courseId)
-  const course = await ref.get()
-  if (!course.exists) throw forbidden()
-  if (account.role === 'teacher') {
-    if (course.get('teacherUid') !== account.uid) throw forbidden()
-  } else {
-    const member = await ref.collection('members').doc(account.uid).get()
-    if (!member.exists || member.get('status') !== 'active' ||
-        member.get('studentUid') !== account.uid || course.get('status') !== 'active') throw forbidden()
-  }
-  return courseFrom(course)
 }

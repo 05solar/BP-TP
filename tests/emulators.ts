@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore'
 import { createApi } from '../server/api.ts'
 import { connectAdmin } from '../server/firebase.ts'
+import { verifyCourses } from './courses.ts'
 
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9099')
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080')
@@ -171,6 +172,7 @@ try {
   assert.equal((await db.doc(own).get()).get('status'), 'present')
   console.log('Rules OK: anonymous, student A/B, teacher A/B, private paths and write denial')
 
+  await verifyCourses(base, db, a, b, t, other)
   role(other.uid, false)
   await denied(read(other.store, 'courses/c2'))
   await api('/me', other.token, 401)
