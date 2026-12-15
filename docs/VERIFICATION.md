@@ -1,5 +1,9 @@
 # 단계별 검증 기록
 
+## 09단계 전후 회귀
+
+Windows, Node 24.18.0, Auth 9299·Firestore 8280의 별도 에뮬레이터에서 기준 71a3878과 변경 후 ba94177에 각각 npm run test:auth를 실행했다. 두 번 모두 빌드, API·Rules, 모델 추론, 출석·정정 경합, 종료 작업, Chrome 역할별 화면이 종료 코드 0이었다. 변경 후 npm test는 정책 주입과 검사 조기 종료를 포함해 11/11 통과했다. [패턴별 증거](PATTERNS.md)
+
 ## 08단계 실시간 출석부·정정·본인 이력
 
 Windows에서 `npm run build`, `npm test`, `npm run test:auth`, `npm run test:emulators`를 실행했다. 통합 검증은 개발 데이터를 보존하도록 복사본의 Firebase Auth·Firestore 포트를 9299·8280으로 분리했다. 단위 테스트는 9개다.
