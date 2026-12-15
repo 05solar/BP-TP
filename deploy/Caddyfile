@@ -1,0 +1,25 @@
+{$ATTENDANCE_DOMAIN} {
+	header Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
+	header X-Content-Type-Options nosniff
+
+	@api path /api /api/*
+	handle @api {
+		request_body {
+			max_size 3MiB
+		}
+		reverse_proxy 127.0.0.1:3000 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 45s
+			}
+		}
+	}
+	root * /srv/attendance/current/dist/web
+	handle /assets/* {
+		file_server
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

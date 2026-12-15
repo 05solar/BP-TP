@@ -1,0 +1,21 @@
+[Unit]
+Description=Attendance API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=attendance
+WorkingDirectory=/srv/attendance/current
+EnvironmentFile=/etc/attendance/api.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/env node dist/api/server/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
