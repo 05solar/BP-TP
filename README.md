@@ -63,11 +63,11 @@ npm run teacher -- --emulators demo-bp-tp grant-teacher UID
 
 학생은 로그인 후 **내 프로필 → 출석용 얼굴**에서 동의하고 등록한다. 처음 프로필을 저장하면 얼굴 등록 화면으로 이어진다. 본인 계정의 수강 회차에서 즉시 사용하며 사진은 저장하지 않는다. 기존 수업별 기준은 다른 수업에 재사용하지 않으므로 업데이트 후 한 번 새로 등록한다. 등록·교체·삭제는 본인 프로필에서 처리한다. 인증 시간에 학생이 **출석 인증 시작 → 카메라 켜기 → 촬영 → 현재 위치로 출석 제출**을 누르면 서버가 출석 또는 지각을 확정한다. 제출 응답이 끊기면 서버 기록을 자동으로 확인한다. 학생은 수업 회차와 내 출석 이력에서 색상과 문구로 현재 상태를 확인할 수 있다. 회차 종료 후 서버는 종료 시각까지 원래 수강 기간을 유지한 미인증 학생의 결석을 확정한다.
 
-## 실제 Firebase 연결 준비
+## 운영 Firebase 설정
 
-실제 프로젝트 연결과 배포는 아직 검증하지 않았다. Firebase 콘솔에서 웹 앱과 Email/Password 제공자, 승인 도메인, Firestore 기본 데이터베이스를 준비한다. 서버 환경 변수 `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID`를 등록한다. 필요하면 `GOOGLE_APPLICATION_CREDENTIALS`로 저장소 밖의 서버 자격 파일을 지정하거나 관리 환경의 ADC를 사용한다. `GET /api/config`는 웹 공개 설정과 로컬 모드 표시만 반환한다.
+운영 서버는 Firebase Authentication과 Firestore를 사용한다. 같은 환경을 구성하려면 Firebase 콘솔에서 웹 앱과 Email/Password 제공자, 승인 도메인, Firestore 기본 데이터베이스를 준비한다. 서버 환경 변수 `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID`를 등록한다. 필요하면 `GOOGLE_APPLICATION_CREDENTIALS`로 저장소 밖의 서버 자격 파일을 지정하거나 관리 환경의 ADC를 사용한다. `GET /api/config`는 웹 공개 설정과 로컬 모드 표시만 반환한다.
 
-운영 환경에서는 두 에뮬레이터 호스트 변수를 제거하고 프로젝트를 확인한 뒤 `npx firebase-tools@15.40.0 deploy --only firestore:rules,firestore:indexes --project 실제프로젝트ID`로 [Rules](config/firebase/firestore.rules)와 [색인](config/firebase/firestore.indexes.json)을 배포한다. `npm run build` 후 `npm start`로 API를 실행한다. 프런트엔드는 dist/web에서 제공하며 /api 프록시와 SPA 경로 새로고침 처리가 필요하다. 실제 배포 시 HTTPS와 외부 실기기 권한은 별도로 확인한다.
+운영 환경에서는 두 에뮬레이터 호스트 변수를 제거하고 프로젝트를 확인한 뒤 `npx firebase-tools@15.40.0 deploy --only firestore:rules,firestore:indexes --project 실제프로젝트ID`로 [Rules](config/firebase/firestore.rules)와 [색인](config/firebase/firestore.indexes.json)을 배포한다. `npm run build` 후 `npm start`로 API를 실행한다. 프런트엔드는 dist/web에서 제공하며 /api 프록시와 SPA 경로 새로고침 처리가 필요하다. 배포 주소가 바뀌면 새 주소에서 로그인하고 카메라와 위치 권한을 확인한다.
 
 ## 빌드와 검증
 
@@ -103,11 +103,19 @@ try { npm.cmd run face:poc } finally { Remove-Item Env:FACE_SAMPLE_DIR }
 
 표본과 벡터를 저장소나 로그에 넣지 않는다. 모델 없이 실행하거나 사진에서 한 명을 검출할 수 없으면 성공으로 처리하지 않는다. 측정 후 보관 합의에 따라 표본을 정리한다.
 
-## 진행 문서
+## JCloud 배포
 
-### JCloud 배포와 재시작
+서비스 주소 : https://chicken-attorney-navy-obj.trycloudflare.com/
 
-외부 배포는 접속 정보 확인 대기 중이다. 아래 구성은 Linux VM, systemd, Caddy를 사용할 수 있을 때 적용한다. Caddy가 HTTPS와 정적 파일을 제공하고 같은 원점의 `/api`를 루프백 API로 전달한다. `/student` 같은 하위 경로는 index.html로 열리고 없는 API와 정적 자산은 404를 반환한다. 할당 환경이 관리형이면 이 경로·포트·재시작 조건을 호스팅 설정에 대응시킨다. [Caddy 구성](deploy/Caddyfile) · [Caddy의 SPA와 API 구성 예시](https://caddyserver.com/docs/caddyfile/patterns)
+JCloud의 Ubuntu 서버에서 Nginx가 React 빌드 결과물(`dist/web`)을 제공하고, 같은 주소의 `/api` 요청은 Node.js 서버로 전달한다. 외부에서는 Cloudflare 터널을 통해 HTTPS로 접속한다. 보고서와 배포 서버에서 확인한 서비스 코드의 커밋은 `dee0b2e`다.
+
+운영 환경에서 브라우저 로그인과 수업 조회, 얼굴 등록 상태를 확인했다. 실제 휴대폰으로 위치를 측정하고 얼굴을 촬영해 최종 출석 기록이 저장되는 것까지 확인했다. 현재 데모 회차는 실내 위치 오차를 고려해 강의 장소에서 **반경 300m 이내**, GPS가 보고한 **위치 오차 100m 이내**일 때 위치 인증을 통과하도록 설정했다.
+
+채점 기간에는 JCloud 서버와 터널을 계속 실행한다. 터널 주소가 바뀌면 README와 LMS 제출란의 접속 주소를 갱신하고, 새 주소에서도 로그인과 출석 제출이 되는지 확인한다.
+
+### 별도 VM에 배포하는 예시 (Caddy와 systemd)
+
+저장소에는 별도 Linux VM에서 HTTPS, 정적 파일 제공, API 연결을 구성할 때 참고할 Caddy 설정도 있다. 이 예시에서는 Caddy가 웹 요청을 받고 systemd가 Node.js 서버를 관리한다. [Caddy 설정 파일](deploy/Caddyfile)
 
 1. DNS를 할당 VM에 연결하고 외부 TCP 80·443, 서버에서 Firebase·모델 저장소로 나가는 HTTPS를 허용한다. API는 127.0.0.1:3000에서만 수신한다. Caddy용 도메인과 인증서 저장소를 재시작 후에도 유지한다.
 2. 운영 Firebase 프로젝트에 웹 앱과 기본 Firestore 데이터베이스를 만들고 Authentication의 Email/Password를 활성화한다. 승인 도메인에 실제 서비스 호스트를 추가한다. 권한 있는 CLI에서 대상 ID를 확인하고 `npx --no-install firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT_ID"`를 실행한다. 색인 준비 상태와 TTL 정책을 콘솔에서 확인한다.
@@ -137,9 +145,9 @@ node scripts/check-deployment.ts "https://$ATTENDANCE_DOMAIN" "$FIREBASE_PROJECT
 4. 외부 HTTPS에 접속한 학생이 동의 후 **본인 얼굴**을 등록한다. 학생은 내 프로필의 등록 완료 표시를 확인한 뒤 현장에서 카메라와 위치를 허용하고 출석을 제출한다. 위치 권한 거절 시 설정에서 다시 허용하고, 정확도가 낮다고 표시되면 밝고 측위가 가능한 곳에서 재측정한다. 반경 밖이면 장소 설정과 실제 위치를 확인한다.
 5. 교수는 회차 출석부를, 학생은 본인 결과를 확인한다. 교수 정정 시 사유를 입력하고 학생 화면의 변경·새로고침·로그아웃 후 재로그인을 확인한다. 얼굴 등록을 원하지 않는 채점자는 연습 회차에서 권한·조회·정정을 확인하고 동의한 참여자의 시연으로 얼굴 흐름을 확인할 수 있다. 채점 종료 뒤 운영 담당자가 테스트 계정 접근과 얼굴 보관 상태를 정리한다.
 
-채점 기간에는 운영 담당자가 VM·DNS·인증서·Firebase와 예산을 유지하고 재부팅 후 서비스 상태 및 외부 HTTPS 점검을 수행한다. 담당자와 유지 종료일은 배포 기관 또는 제출자의 지정 대기 상태다. [실제 확인 범위](docs/project/VERIFICATION.md)
+## 프로젝트 문서
 
-### 프로젝트 문서
+수정을 마친 뒤 관련 커밋과 확인 방법을 이슈에 정리했다. [모바일 출석 이력](https://github.com/05solar/BP-TP/issues/7) · [위치 정확도](https://github.com/05solar/BP-TP/issues/8) · [촬영 후 실패 안내](https://github.com/05solar/BP-TP/issues/9)
 
 - [단계별 현황과 외부 준비 사항](docs/project/PROGRESS.md)
 - [요구사항 추적표](docs/project/REQUIREMENTS.md)
